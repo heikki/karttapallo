@@ -120,6 +120,29 @@ describe('item-store snapshot', () => {
   });
 });
 
+describe('item-store loaded', () => {
+  test('waits for the rebuild when there is no snapshot', async () => {
+    const store = openItemStore({
+      snapshotPath,
+      buildFreshItems: () => [sampleItem({ uuid: 'AAAA' })]
+    });
+    await store.loaded;
+    expect(store.getAll().map((i) => i.uuid)).toEqual(['AAAA']);
+  });
+
+  test('settles even when that rebuild fails', async () => {
+    const store = openItemStore({
+      snapshotPath,
+      buildFreshItems: () => {
+        throw new Error('library unreadable');
+      }
+    });
+    await store.loaded;
+    expect(store.getAll()).toEqual([]);
+    await store.rebuildComplete.catch(() => undefined);
+  });
+});
+
 describe('item-store rebuild', () => {
   test('returns false when fresh items match snapshot', async () => {
     const seed = [sampleItem({ uuid: 'AAAA' })];
@@ -144,6 +167,17 @@ describe('item-store rebuild', () => {
       fresh: [sampleItem({ uuid: 'AAAA' }), sampleItem({ uuid: 'BBBB' })]
     });
     expect(readSnapshot().map((i) => i.uuid)).toEqual(['AAAA', 'BBBB']);
+  });
+
+  // A library switch wipes the cache root, so the first launch on the new
+  // library has no snapshot. Nothing stale was served, so nothing to reload.
+  test('returns false when there was no snapshot to serve', async () => {
+    const store = openItemStore({
+      snapshotPath,
+      buildFreshItems: () => [sampleItem({ uuid: 'AAAA' })]
+    });
+    expect(await store.rebuildComplete).toBe(false);
+    expect(store.getAll().map((i) => i.uuid)).toEqual(['AAAA']);
   });
 
   test('sorts unsorted fresh items deterministically', async () => {

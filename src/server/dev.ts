@@ -65,7 +65,7 @@ session.rebuildComplete
     console.log(
       changed
         ? '[item-store] Rebuilt: items changed'
-        : '[item-store] Rebuilt: no changes'
+        : '[item-store] Rebuilt: no reload needed'
     );
   })
   .catch((err: unknown) => {
