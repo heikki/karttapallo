@@ -464,10 +464,13 @@ ApplicationMenu.on('application-menu-clicked', (event: unknown) => {
 });
 
 // The webview already loaded the snapshot view at construction (above). Reload
-// only if the post-startup rebuild detected actual changes. The change
-// detection skips the reload when the snapshot already matched fresh data —
-// keeps cold starts flicker-free in the common case. By now the webview is
-// fully initialized, so this later loadURL is safe.
+// only if the rebuild replaced items that page may already be showing; a
+// launch with no snapshot — the first after a library switch, which wipes the
+// cache root — never reloads, because /api/items holds back until the rebuild
+// is in. That case used to reload too, and the reload landed in the same
+// breath as the window's construction (the rebuild only yields a microtask),
+// which is the race described at `new BrowserWindow` above: the window stayed
+// black until the next launch.
 session.rebuildComplete
   .then((changed) => {
     if (changed) win.webview.loadURL(buildViewUrl());

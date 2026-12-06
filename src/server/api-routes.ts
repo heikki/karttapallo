@@ -269,7 +269,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
     pathname: string
   ): Promise<Response | null> | Response | null {
     if (pathname === '/api/items' && req.method === 'GET') {
-      return Response.json(itemStore.getAll());
+      return itemStore.loaded.then(() => Response.json(itemStore.getAll()));
     }
 
     if (pathname === '/api/view-state' && req.method === 'PUT') {

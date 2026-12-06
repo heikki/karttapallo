@@ -206,10 +206,19 @@ export interface ItemStore {
     timeEdits: TimeEdit[];
   }) => EditResults;
   /**
+   * Settles once `getAll` has something worth serving: at once when a snapshot
+   * was read, otherwise when the first rebuild finishes (or fails). Serving an
+   * empty list in the meantime would make the launcher reload the webview the
+   * moment the rebuild lands — and that reload, coming right after the window
+   * is built, can leave it black.
+   */
+  loaded: Promise<void>;
+  /**
    * Resolves to true when the post-startup rebuild swaps in items that differ
-   * from the snapshot, false when the snapshot already matched fresh data.
-   * Change detection lets the launcher skip the webview reload when nothing
-   * changed — see docs/app.md "Data layout".
+   * from a snapshot the API was already serving, false when the snapshot
+   * already matched fresh data or there was none to serve (`loaded` held
+   * requests back until the rebuild). Lets the launcher skip the webview
+   * reload unless a page can actually be showing stale items.
    */
   rebuildComplete: Promise<boolean>;
 }
@@ -231,13 +240,13 @@ interface OpenItemStoreOptions {
 function loadSnapshot(snapshotPath: string): {
   items: ItemEntry[];
   json: string;
-} {
-  if (!existsSync(snapshotPath)) return { items: [], json: '[]' };
+} | null {
+  if (!existsSync(snapshotPath)) return null;
   try {
     const json = readFileSync(snapshotPath, 'utf-8');
     return { items: JSON.parse(json) as ItemEntry[], json };
   } catch {
-    return { items: [], json: '[]' };
+    return null;
   }
 }
 
@@ -264,7 +273,12 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
   const resolveActive = options.resolveActiveLibrary ?? resolveLibrary;
   const buildFresh =
     options.buildFreshItems ?? (() => buildFromPhotosDb(options.libraryPath));
-  let { items, json: snapshotJson } = loadSnapshot(snapshotPath);
+  // None after a library switch (the cache root was just wiped), on a first
+  // launch, or when the file is unreadable — all the same case: nothing to
+  // serve until the rebuild has run.
+  const snapshot = loadSnapshot(snapshotPath);
+  let items = snapshot?.items ?? [];
+  let snapshotJson = snapshot?.json ?? '[]';
 
   function writeSnapshot() {
     snapshotJson = JSON.stringify(items);
@@ -282,7 +296,7 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
     snapshotJson = freshJson;
     writeFileSync(snapshotPath, freshJson);
     imageCache?.evictExcept(new Set(fresh.map((i) => i.uuid)));
-    return true;
+    return snapshot !== null;
   }
 
   function applyEdits(edits: {
@@ -345,10 +359,15 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
 
   // Kick off the post-startup rebuild — caller awaits via rebuildComplete.
   const rebuildComplete = rebuild();
+  const loaded =
+    snapshot === null
+      ? rebuildComplete.catch(() => undefined).then(() => undefined)
+      : Promise.resolve();
 
   return {
     getAll: () => items,
     applyEdits,
+    loaded,
     rebuildComplete
   };
 }
