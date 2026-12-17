@@ -71,7 +71,7 @@ function selectPhoto(uuid: string) {
 }
 
 // `filteredPhotos` is sorted oldest first, so its last entry is the newest —
-// an undated photo (`sortByDate` keys those last) counting as one when there
+// an undated photo (the server sorts those last) counting as one when there
 // is any. Undefined only when the filters match nothing.
 function newest(): Photo | undefined {
   const photos = data.filteredPhotos.get();

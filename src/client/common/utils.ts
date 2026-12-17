@@ -38,15 +38,6 @@ export function toUtcSortKey(date: string, tz: string | null) {
   return new Date(iso + (tz ?? 'Z')).toISOString();
 }
 
-/** Sort photos in-place using precomputed sort keys (avoids repeated Date allocations). */
-export function sortByDate(photos: Photo[]) {
-  const keys = new Map<Photo, string>();
-  for (const p of photos) {
-    keys.set(p, p.date === '' ? '\uffff' : toUtcSortKey(p.date, p.tz));
-  }
-  photos.sort((a, b) => keys.get(a)!.localeCompare(keys.get(b)!));
-}
-
 /**
  * "YYYY:MM:DD HH:MM:SS" -> "D.M.YYYY HH:MM:SS". The time is optional and may
  * lack seconds. Null when the date part can't be read.

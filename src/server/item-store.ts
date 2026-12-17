@@ -166,11 +166,18 @@ export function buildItemEntry(
   };
 }
 
+/**
+ * Oldest first by UTC instant, undated last, uuid breaking ties. The client
+ * takes the list in this order and does not sort it again.
+ */
 function sortEntries(entries: ItemEntry[]) {
-  entries.sort((a, b) => {
-    const d = dateToUtc(a.date, a.tz).localeCompare(dateToUtc(b.date, b.tz));
-    return d === 0 ? a.uuid.localeCompare(b.uuid) : d;
-  });
+  const keys = new Map(
+    entries.map((e) => {
+      const time = e.date === '' ? '\uffff' : dateToUtc(e.date, e.tz);
+      return [e, `${time} ${e.uuid}`];
+    })
+  );
+  entries.sort((a, b) => (keys.get(a)! < keys.get(b)! ? -1 : 1));
 }
 
 export interface LocationEdit {
@@ -349,6 +356,8 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
     );
 
     if (okLoc.size > 0 || okTime.size > 0) {
+      // A time edit can move an item past its neighbours.
+      sortEntries(items);
       writeSnapshot();
     }
     return { locationResults, timeResults };

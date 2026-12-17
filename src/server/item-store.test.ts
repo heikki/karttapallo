@@ -188,9 +188,33 @@ describe('item-store rebuild', () => {
     const store = await open({ fresh });
     expect(store.getAll().map((i) => i.uuid)).toEqual(['AAAA', 'BBBB']);
   });
+
+  test('sorts undated items last', async () => {
+    const fresh = [
+      sampleItem({ uuid: 'AAAA', date: '', tz: null }),
+      sampleItem({ uuid: 'BBBB', date: '2024:06:01 12:00:00' })
+    ];
+    const store = await open({ fresh });
+    expect(store.getAll().map((i) => i.uuid)).toEqual(['BBBB', 'AAAA']);
+  });
 });
 
 describe('item-store applyEdits', () => {
+  test('a time edit keeps the items in date order', async () => {
+    const store = await open({
+      fresh: [
+        sampleItem({ uuid: 'AAAA', date: '2024:06:01 12:00:00' }),
+        sampleItem({ uuid: 'BBBB', date: '2024:06:02 12:00:00' })
+      ],
+      writer: recordingWriter()
+    });
+    store.applyEdits({
+      locationEdits: [],
+      timeEdits: [{ uuid: 'AAAA', hours: 48 }]
+    });
+    expect(store.getAll().map((i) => i.uuid)).toEqual(['BBBB', 'AAAA']);
+  });
+
   test('time edit applies hour offset and calls setDateTime', async () => {
     const writer = recordingWriter();
     const store = await open({
