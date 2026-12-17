@@ -18,9 +18,8 @@
 import { buildItemEntry } from '@/server/item-store';
 import {
   openPhotosDb,
+  queryAssets,
   queryNotInAlbumUuid,
-  queryPhotos,
-  queryVideos,
   resolveLibrary
 } from '@/server/photos-library';
 
@@ -44,7 +43,7 @@ if (!resolved.ok) {
 const db = openPhotosDb(resolved.path);
 const notInAlbumUuid = queryNotInAlbumUuid(db);
 const needle = query.toLowerCase();
-const matches = [...queryPhotos(db), ...queryVideos(db)].filter((record) =>
+const matches = queryAssets(db).filter((record) =>
   record.uuid.toLowerCase().startsWith(needle)
 );
 

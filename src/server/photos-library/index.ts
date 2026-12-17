@@ -11,8 +11,7 @@ export {
   defaultLibraryPath,
   openPhotosDb,
   queryNotInAlbumUuid,
-  queryPhotos,
-  queryVideos,
+  queryAssets,
   readAlbums
 } from './db';
 export type { AlbumRoster, PhotoRecord } from './db';

@@ -27,9 +27,8 @@ import {
   type LibraryResolution,
   openPhotosDb,
   type PhotoRecord,
+  queryAssets,
   queryNotInAlbumUuid,
-  queryPhotos,
-  queryVideos,
   readSearchTerms,
   resolveLibrary,
   type SearchTerms,
@@ -262,7 +261,7 @@ function buildFromPhotosDb(libraryPath?: string): ItemEntry[] {
     // library Photos hasn't indexed — an ordinary case, not a failure
     // (ADR-0014).
     const searchIndex = readSearchTerms(resolved);
-    const records = [...queryPhotos(db), ...queryVideos(db)];
+    const records = queryAssets(db);
     return records.map((r) => buildItemEntry(r, notInAlbumUuid, searchIndex));
   } finally {
     db.close();

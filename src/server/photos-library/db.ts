@@ -403,76 +403,45 @@ function rowToRecord(row: RawRow, albums: AlbumEntry[]): PhotoRecord {
   };
 }
 
-function buildRecords(
-  db: Database,
-  rows: RawRow[],
-  joinTable: JoinTableInfo
-): PhotoRecord[] {
-  if (rows.length === 0) return [];
-
-  const pks = rows.map((r) => r.Z_PK);
-  const albumMap = loadAlbums(db, pks, joinTable);
-
-  return rows.map((row) => rowToRecord(row, albumMap.get(row.Z_PK) ?? []));
-}
-
-function loadAlbums(
-  db: Database,
-  assetPks: number[],
-  joinTable: JoinTableInfo
-): Map<number, AlbumEntry[]> {
-  if (assetPks.length === 0) return new Map();
-
-  const placeholders = assetPks.map(() => '?').join(',');
-  const sql = `
-    SELECT
-      j.${joinTable.assetColumn} as assetPk,
-      g.ZTITLE as albumTitle,
-      g.ZUUID as albumUuid
-    FROM ${joinTable.tableName} j
-    JOIN ZGENERICALBUM g ON j.${joinTable.albumColumn} = g.Z_PK
-    WHERE j.${joinTable.assetColumn} IN (${placeholders})
-      AND g.ZKIND = 2
-      AND g.ZTITLE IS NOT NULL
-  `;
-
-  const rows = db.query<AlbumRow, number[]>(sql).all(...assetPks);
+/**
+ * Every user album each asset belongs to, keyed by asset `Z_PK`. Reads the
+ * whole join table at once: an `IN` list of every asset would run into
+ * SQLite's limit on bound parameters in a large library.
+ */
+function loadAlbums(db: Database): Map<number, AlbumEntry[]> {
+  const joinTable = discoverJoinTable(db);
+  const rows = db
+    .query<AlbumRow, []>(
+      `SELECT
+         j.${joinTable.assetColumn} as assetPk,
+         g.ZTITLE as albumTitle,
+         g.ZUUID as albumUuid
+       FROM ${joinTable.tableName} j
+       JOIN ZGENERICALBUM g ON j.${joinTable.albumColumn} = g.Z_PK
+       WHERE g.ZKIND = 2 AND g.ZTITLE IS NOT NULL`
+    )
+    .all();
 
   const map = new Map<number, AlbumEntry[]>();
-  for (const row of rows) {
-    let list = map.get(row.assetPk);
-    if (list === undefined) {
-      list = [];
-      map.set(row.assetPk, list);
-    }
-    list.push({
-      albumTitle: row.albumTitle,
-      albumUuid: row.albumUuid
-    });
+  for (const { assetPk, albumTitle, albumUuid } of rows) {
+    const list = map.get(assetPk) ?? [];
+    list.push({ albumTitle, albumUuid });
+    map.set(assetPk, list);
   }
   return map;
 }
 
 // ---------- Public query functions ----------
 
-export function queryPhotos(db: Database): PhotoRecord[] {
-  const joinTable = discoverJoinTable(db);
-  const rows = db
+/** Every visible photo and video. */
+export function queryAssets(db: Database): PhotoRecord[] {
+  const albums = loadAlbums(db);
+  return db
     .query<RawRow, []>(
-      `${BASE_SQL} WHERE a.ZKIND = 0 AND a.ZHIDDEN = 0 AND a.ZTRASHEDSTATE = 0`
+      `${BASE_SQL} WHERE a.ZKIND IN (0, 1) AND a.ZHIDDEN = 0 AND a.ZTRASHEDSTATE = 0`
     )
-    .all();
-  return buildRecords(db, rows, joinTable);
-}
-
-export function queryVideos(db: Database): PhotoRecord[] {
-  const joinTable = discoverJoinTable(db);
-  const rows = db
-    .query<RawRow, []>(
-      `${BASE_SQL} WHERE a.ZKIND = 1 AND a.ZHIDDEN = 0 AND a.ZTRASHEDSTATE = 0`
-    )
-    .all();
-  return buildRecords(db, rows, joinTable);
+    .all()
+    .map((row) => rowToRecord(row, albums.get(row.Z_PK) ?? []));
 }
 
 /**
