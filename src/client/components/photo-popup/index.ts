@@ -10,7 +10,6 @@ import {
   editableDateStr,
   formatCoords,
   formatDate,
-  getThumbUrl,
   isVideo,
   offsetHoursTo,
   parseExifDate,
@@ -447,7 +446,7 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
       <div class="photo-popup">
         <div class="popup-image-wrap">
           <img
-            src=${getThumbUrl(photo)}
+            src=${photo.thumb}
             alt="Photo"
             @click=${() => {
               actions.showLightbox();

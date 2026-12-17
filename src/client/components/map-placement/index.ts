@@ -6,7 +6,7 @@ import type { MapMouseEvent } from 'maplibre-gl';
 import * as edits from '@/common/edits';
 import * as interactionMode from '@/common/interaction-mode';
 import selection from '@/common/selection';
-import { formatDate, getThumbUrl } from '@/common/utils';
+import { formatDate } from '@/common/utils';
 import { MapFeatureElement } from '@/components/map-view/api';
 
 function onPlacementClick(e: MapMouseEvent) {
@@ -80,7 +80,7 @@ export class MapPlacement extends SignalWatcher(MapFeatureElement) {
     if (photo === undefined) return nothing;
     return html`
       <div class="panel">
-        <img src=${getThumbUrl(photo)} alt="" />
+        <img src=${photo.thumb} alt="" />
         <div class="info">${formatDate(photo.date, photo.tz)}</div>
         <div class="hint">Click map to set location.</div>
         <div class="hint">Esc to cancel.</div>

@@ -109,20 +109,6 @@ export function formatCoords(coords: { lat: number; lon: number } | null) {
   return 'No location';
 }
 
-export function getThumbUrl(photo: Photo) {
-  if (photo.thumb === '') {
-    return photo.filename ?? '';
-  }
-  return photo.thumb;
-}
-
-export function getFullUrl(photo: Photo) {
-  if (photo.full === '') {
-    return photo.filename ?? '';
-  }
-  return photo.full;
-}
-
 export function getVideoUrl(photo: Photo) {
   return `video/${photo.uuid}`;
 }

@@ -21,5 +21,4 @@ export interface Photo {
   labels: string[];
   photos_url?: string;
   duration?: string | null;
-  filename?: string;
 }

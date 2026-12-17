@@ -9,7 +9,6 @@ import { helpPanelOpen } from '@/common/panels';
 import selection from '@/common/selection';
 import { effect } from '@/common/signals';
 import type { Photo } from '@/common/types';
-import { getThumbUrl } from '@/common/utils';
 import { MapFeatureElement } from '@/components/map-view/api';
 import type { PhotoPopup } from '@/components/photo-popup';
 
@@ -21,7 +20,7 @@ import { flyToPopupTo, panToFitPopup } from './pan';
 // no intermediate jitter from a half-loaded image resizing it.
 async function preloadThumb(photo: Photo) {
   const img = new Image();
-  img.src = getThumbUrl(photo);
+  img.src = photo.thumb;
   try {
     await img.decode();
   } catch {

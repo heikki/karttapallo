@@ -3,7 +3,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
 import selection from '@/common/selection';
-import { getFullUrl, getVideoUrl, isVideo } from '@/common/utils';
+import { getVideoUrl, isVideo } from '@/common/utils';
 
 function stopPropagation(e: Event) {
   e.stopPropagation();
@@ -252,7 +252,7 @@ export class PhotoLightbox extends SignalWatcher(LitElement) {
           isVideo(photo)
             ? html`<video
                 src=${getVideoUrl(photo)}
-                poster=${getFullUrl(photo)}
+                poster=${photo.full}
                 autoplay
                 playsinline
                 @mousemove=${() => {
@@ -263,7 +263,7 @@ export class PhotoLightbox extends SignalWatcher(LitElement) {
                 }}
                 .muted=${this._videoMuted}
               ></video>`
-            : html`<img src=${getFullUrl(photo)} alt="" />`
+            : html`<img src=${photo.full} alt="" />`
         }
       </div>
     `;
