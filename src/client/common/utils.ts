@@ -1,3 +1,5 @@
+import type { ExpressionSpecification } from 'maplibre-gl';
+
 import type { Photo } from './types';
 
 /**
@@ -25,6 +27,18 @@ export const gpsColorExpression = [
   GPS_COLORS.inferred,
   GPS_COLORS.none
 ] as unknown as string;
+
+/**
+ * A paint value that scales with zoom: the given values at zooms 2, 8 and 14,
+ * linear in between. Markers and route points share these stops.
+ */
+export function byZoom(
+  atZ2: number | ExpressionSpecification,
+  atZ8: number | ExpressionSpecification,
+  atZ14: number | ExpressionSpecification
+): ExpressionSpecification {
+  return ['interpolate', ['linear'], ['zoom'], 2, atZ2, 8, atZ8, 14, atZ14];
+}
 
 export function getYear(photo: Photo): string | null {
   if (photo.date === '') return null;

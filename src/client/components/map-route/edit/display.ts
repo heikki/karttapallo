@@ -1,4 +1,5 @@
 import type {
+  ExpressionSpecification,
   GeoJSONSource,
   LayerSpecification,
   Map as MapGL
@@ -6,7 +7,7 @@ import type {
 
 import * as data from '@/common/data';
 import type { Photo } from '@/common/types';
-import { gpsColorExpression } from '@/common/utils';
+import { byZoom, gpsColorExpression } from '@/common/utils';
 
 import { buildLineFeatures } from '../data';
 import type { RouteData } from '../data';
@@ -26,29 +27,24 @@ const lineLayout = {
 
 // Photo points: same size as classic markers (zoom-interpolated).
 // Waypoints: half size.
-const pointRadius = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  ['match', ['get', 'pointType'], 'photo', 3, 1.5],
-  8,
-  ['match', ['get', 'pointType'], 'photo', 6, 3],
-  14,
-  ['match', ['get', 'pointType'], 'photo', 10, 5]
-] as unknown as number;
+function photoOrWaypoint(
+  photo: number,
+  waypoint: number
+): ExpressionSpecification {
+  return ['match', ['get', 'pointType'], 'photo', photo, waypoint];
+}
 
-const outlineRadius = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  ['match', ['get', 'pointType'], 'photo', 4, 2],
-  8,
-  ['match', ['get', 'pointType'], 'photo', 7.5, 4],
-  14,
-  ['match', ['get', 'pointType'], 'photo', 12, 6.5]
-] as unknown as number;
+const pointRadius = byZoom(
+  photoOrWaypoint(3, 1.5),
+  photoOrWaypoint(6, 3),
+  photoOrWaypoint(10, 5)
+);
+
+const outlineRadius = byZoom(
+  photoOrWaypoint(4, 2),
+  photoOrWaypoint(7.5, 4),
+  photoOrWaypoint(12, 6.5)
+);
 
 const EDIT_LAYERS: LayerSpecification[] = [
   {

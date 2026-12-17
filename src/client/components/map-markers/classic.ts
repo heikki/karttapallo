@@ -1,6 +1,5 @@
 import type { FeatureCollection, Point } from 'geojson';
 import type {
-  ExpressionSpecification,
   FilterSpecification,
   GeoJSONSource,
   LayerSpecification,
@@ -9,69 +8,15 @@ import type {
 
 import * as edits from '@/common/edits';
 import type { Photo } from '@/common/types';
-import { gpsColorExpression } from '@/common/utils';
+import { byZoom, gpsColorExpression } from '@/common/utils';
 
-const radius: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  3,
-  8,
-  6,
-  14,
-  10
-];
-
-// radius + stroke for the outline layer (pre-computed)
-const outlineRadius: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  4,
-  8,
-  7.5,
-  14,
-  12
-];
-
-// radius + stroke*3 for the selection ring (pre-computed)
-const selectedRadius: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  6,
-  8,
-  10.5,
-  14,
-  16
-];
-
-const selectedStroke: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  1,
-  8,
-  1.5,
-  14,
-  2
-];
-
-const hitAreaRadius: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  2,
-  6,
-  8,
-  10,
-  14,
-  16
-];
+const radius = byZoom(3, 6, 10);
+// radius + stroke for the outline layer
+const outlineRadius = byZoom(4, 7.5, 12);
+// radius + stroke*3 for the selection ring
+const selectedRadius = byZoom(6, 10.5, 16);
+const selectedStroke = byZoom(1, 1.5, 2);
+const hitAreaRadius = byZoom(6, 10, 16);
 
 const LAYERS: LayerSpecification[] = [
   // Transparent hit area — larger than visible markers for easier clicking.
@@ -130,17 +75,7 @@ const LAYERS: LayerSpecification[] = [
     paint: {
       'circle-color': gpsColorExpression,
       'circle-radius': radius,
-      'circle-stroke-width': [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        2,
-        1,
-        8,
-        1.5,
-        14,
-        2
-      ] as ExpressionSpecification,
+      'circle-stroke-width': selectedStroke,
       'circle-stroke-color': '#fff',
       'circle-pitch-alignment': 'map'
     },
