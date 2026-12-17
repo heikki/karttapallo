@@ -44,14 +44,41 @@ function onCameraChange(e: Event) {
   data.setCamera((e.target as HTMLSelectElement).value);
 }
 
+/**
+ * Tells a single click from a double click on one button group. A click waits
+ * 250ms before it acts, and a double click inside that wait cancels it.
+ */
+class ClickOrDouble {
+  private _timer: ReturnType<typeof setTimeout> | null = null;
+
+  click(action: () => void) {
+    if (this._timer !== null) return;
+    this._timer = setTimeout(() => {
+      this._timer = null;
+      action();
+    }, 250);
+  }
+
+  doubleClick(action: () => void) {
+    this.cancel();
+    action();
+  }
+
+  cancel() {
+    if (this._timer === null) return;
+    clearTimeout(this._timer);
+    this._timer = null;
+  }
+}
+
 @customElement('filter-panel')
 export class FilterPanel extends SignalWatcher(LitElement) {
   @litState() private _collapsed = false;
   @query('search-field') private readonly _searchField?: SearchField;
 
-  // 250ms timer separates a single click (toggle) from a double click (solo).
-  private _gpsClickTimer: ReturnType<typeof setTimeout> | null = null;
-  private _mediaClickTimer: ReturnType<typeof setTimeout> | null = null;
+  // A single click toggles a value, a double click solos it.
+  private readonly _gpsClicks = new ClickOrDouble();
+  private readonly _mediaClicks = new ClickOrDouble();
 
   static override styles = [styles, panelStyles];
 
@@ -85,14 +112,8 @@ export class FilterPanel extends SignalWatcher(LitElement) {
   }
 
   private _cancelClickTimers() {
-    if (this._gpsClickTimer !== null) {
-      clearTimeout(this._gpsClickTimer);
-      this._gpsClickTimer = null;
-    }
-    if (this._mediaClickTimer !== null) {
-      clearTimeout(this._mediaClickTimer);
-      this._mediaClickTimer = null;
-    }
+    this._gpsClicks.cancel();
+    this._mediaClicks.cancel();
   }
 
   // A toggle click is still sitting in its 250ms timer when Reset lands on top
@@ -107,38 +128,6 @@ export class FilterPanel extends SignalWatcher(LitElement) {
     selection.selectNewest();
     resetUrl();
     actions.fitToPhotos(true);
-  }
-
-  private _onGpsClick(value: string) {
-    if (this._gpsClickTimer !== null) return;
-    this._gpsClickTimer = setTimeout(() => {
-      this._gpsClickTimer = null;
-      data.toggleGps(value);
-    }, 250);
-  }
-
-  private _onMediaClick(value: string) {
-    if (this._mediaClickTimer !== null) return;
-    this._mediaClickTimer = setTimeout(() => {
-      this._mediaClickTimer = null;
-      data.toggleMedia(value);
-    }, 250);
-  }
-
-  private _onGpsDblClick(value: string) {
-    if (this._gpsClickTimer !== null) {
-      clearTimeout(this._gpsClickTimer);
-      this._gpsClickTimer = null;
-    }
-    data.soloGps(value);
-  }
-
-  private _onMediaDblClick(value: string) {
-    if (this._mediaClickTimer !== null) {
-      clearTimeout(this._mediaClickTimer);
-      this._mediaClickTimer = null;
-    }
-    data.soloMedia(value);
   }
 
   private static _renderStats() {
@@ -198,10 +187,14 @@ export class FilterPanel extends SignalWatcher(LitElement) {
                       { value: 'video', label: 'Videos' }
                     ],
                     (v) => {
-                      this._onMediaClick(v);
+                      this._mediaClicks.click(() => {
+                        data.toggleMedia(v);
+                      });
                     },
                     (v) => {
-                      this._onMediaDblClick(v);
+                      this._mediaClicks.doubleClick(() => {
+                        data.soloMedia(v);
+                      });
                     }
                   )}
                   <label>Location</label>
@@ -230,10 +223,14 @@ export class FilterPanel extends SignalWatcher(LitElement) {
                       }
                     ],
                     (v) => {
-                      this._onGpsClick(v);
+                      this._gpsClicks.click(() => {
+                        data.toggleGps(v);
+                      });
                     },
                     (v) => {
-                      this._onGpsDblClick(v);
+                      this._gpsClicks.doubleClick(() => {
+                        data.soloGps(v);
+                      });
                     }
                   )}
                   <label>Map</label>
