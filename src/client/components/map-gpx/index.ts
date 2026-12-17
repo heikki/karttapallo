@@ -2,6 +2,7 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import { customElement } from 'lit/decorators.js';
 import type { GeoJSONSource, LayerSpecification } from 'maplibre-gl';
 
+import * as albumFiles from '@/common/album-files';
 import * as data from '@/common/data';
 import { effect } from '@/common/signals';
 import { MapFeatureElement } from '@/components/map-view/api';
@@ -138,35 +139,18 @@ export class MapGpx extends MapFeatureElement {
     const waypoints: Array<Feature<Point>> = [];
 
     if (album !== null && album !== 'all') {
-      try {
-        const res = await fetch(
-          `/api/albums/${encodeURIComponent(album)}/files`
-        );
-        if (res.ok) {
-          const files = (await res.json()) as Array<{
-            name: string;
-            visible: boolean;
-          }>;
-          const gpxFiles = files
-            .filter((f) => f.visible && f.name.toLowerCase().endsWith('.gpx'))
-            .map((f) => f.name);
-          const color =
-            TRACK_COLORS[this.nextColorIndex++ % TRACK_COLORS.length]!;
-          await Promise.all(
-            gpxFiles.map((name) =>
-              this.loadGpxFile(
-                { album, filename: name, color },
-                {
-                  tracks,
-                  waypoints
-                }
-              )
-            )
-          );
-        }
-      } catch {
-        // No files for this album
-      }
+      const gpxFiles = (await albumFiles.listFiles(album))
+        .filter((f) => f.visible && f.name.toLowerCase().endsWith('.gpx'))
+        .map((f) => f.name);
+      const color = TRACK_COLORS[this.nextColorIndex++ % TRACK_COLORS.length]!;
+      await Promise.all(
+        gpxFiles.map((name) =>
+          this.loadGpxFile(
+            { album, filename: name, color },
+            { tracks, waypoints }
+          )
+        )
+      );
     }
 
     if (seq !== this.loadSeq) return;
@@ -182,11 +166,9 @@ export class MapGpx extends MapFeatureElement {
       waypoints: Array<Feature<Point>>;
     }
   ) {
+    const xml = await albumFiles.readFile(src.album, src.filename);
+    if (xml === null) return;
     try {
-      const url = `/api/albums/${encodeURIComponent(src.album)}/files/${encodeURIComponent(src.filename)}`;
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const xml = await res.text();
       const doc = new DOMParser().parseFromString(xml, 'text/xml');
       this.parseTracks(doc, src.color, out.tracks);
       this.parseWaypoints(doc, src.color, out.waypoints);

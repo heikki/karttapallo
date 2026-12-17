@@ -2,14 +2,11 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, state as litState } from 'lit/decorators.js';
 
 import { reloadAlbumGpx } from '@/common/actions';
+import * as albumFiles from '@/common/album-files';
+import type { AlbumFile } from '@/common/album-files';
 
 export function showAlbumFiles(album: string) {
   document.querySelector<FilesModal>('files-modal')?.show(album);
-}
-
-interface AlbumFile {
-  name: string;
-  visible: boolean;
 }
 
 @customElement('files-modal')
@@ -190,54 +187,27 @@ export class FilesModal extends LitElement {
 
   private async _fetchFiles() {
     this._loading = true;
-    try {
-      const res = await fetch(
-        `/api/albums/${encodeURIComponent(this._album)}/files`
-      );
-      const data = (await res.json()) as AlbumFile[];
-      this._files = data.sort((a, b) => a.name.localeCompare(b.name));
-      reloadAlbumGpx();
-    } catch {
-      this._files = [];
-    }
+    const files = await albumFiles.listFiles(this._album);
+    this._files = files.sort((a, b) => a.name.localeCompare(b.name));
+    reloadAlbumGpx();
     this._loading = false;
   }
 
   private async _toggleVisibility(file: AlbumFile) {
-    const newVisible = !file.visible;
-    try {
-      const res = await fetch(
-        `/api/albums/${encodeURIComponent(this._album)}/files/${encodeURIComponent(file.name)}/visibility`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ visible: newVisible })
-        }
-      );
-      if (res.ok) {
-        this._files = this._files.map((f) =>
-          f.name === file.name ? { ...f, visible: newVisible } : f
-        );
-        reloadAlbumGpx();
-      }
-    } catch (err) {
-      console.error('Toggle visibility failed:', err);
+    const visible = !file.visible;
+    if (!(await albumFiles.setFileVisible(this._album, file.name, visible))) {
+      return;
     }
+    this._files = this._files.map((f) =>
+      f.name === file.name ? { ...f, visible } : f
+    );
+    reloadAlbumGpx();
   }
 
   private async _deleteFile(filename: string) {
-    try {
-      const res = await fetch(
-        `/api/albums/${encodeURIComponent(this._album)}/files/${encodeURIComponent(filename)}`,
-        { method: 'DELETE' }
-      );
-      if (res.ok) {
-        this._files = this._files.filter((f) => f.name !== filename);
-        reloadAlbumGpx();
-      }
-    } catch (err) {
-      console.error('Delete failed:', err);
-    }
+    if (!(await albumFiles.deleteFile(this._album, filename))) return;
+    this._files = this._files.filter((f) => f.name !== filename);
+    reloadAlbumGpx();
   }
 
   private _onAddClick() {
@@ -251,21 +221,8 @@ export class FilesModal extends LitElement {
     const files = input.files;
     if (files === null || files.length === 0) return;
 
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-      formData.append('file', files.item(i)!);
-    }
-
-    try {
-      const res = await fetch(
-        `/api/albums/${encodeURIComponent(this._album)}/upload`,
-        { method: 'POST', body: formData }
-      );
-      if (res.ok) {
-        await this._fetchFiles();
-      }
-    } catch (err) {
-      console.error('Upload failed:', err);
+    if (await albumFiles.uploadFiles(this._album, files)) {
+      await this._fetchFiles();
     }
 
     input.value = '';

@@ -1,5 +1,6 @@
 import { type Signal, signal } from '@lit-labs/signals';
 
+import { albumUrl } from '@/common/album-files';
 import { HAS_ROUTING } from '@/common/features';
 import type { Photo } from '@/common/types';
 
@@ -65,7 +66,7 @@ export async function loadFromServer(
   albumPhotos: Photo[]
 ): Promise<RouteData | null> {
   try {
-    const resp = await fetch(`/api/albums/${encodeURIComponent(album)}/route`);
+    const resp = await fetch(albumUrl(album, 'route'));
     if (resp.status === 404) return routeData.buildDefault(albumPhotos);
     if (!resp.ok) return null;
     return (await resp.json()) as RouteData;
@@ -75,7 +76,7 @@ export async function loadFromServer(
 }
 
 export async function saveToServer(album: string, data: RouteData) {
-  await fetch(`/api/albums/${encodeURIComponent(album)}/route`, {
+  await fetch(albumUrl(album, 'route'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
