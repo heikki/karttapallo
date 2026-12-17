@@ -21,6 +21,14 @@ import {
 const copiedLocation = signal<{ lat: number; lon: number } | null>(null);
 const copiedDate = signal<string | null>(null);
 
+/** The date row's nudge buttons, in hours. */
+const TIME_STEPS: Array<[hours: number, label: string]> = [
+  [-24, '-1d'],
+  [24, '+1d'],
+  [-1, '-1h'],
+  [1, '+1h']
+];
+
 @customElement('photo-popup')
 export class PhotoPopup extends SignalWatcher(LitElement) {
   @property({ attribute: false }) photo: Photo | null = null;
@@ -272,38 +280,17 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
       return html`
         ${dateText}
         <span class="action-buttons" role="group" aria-label="Date actions">
-          <button
-            class="action-btn"
-            @click=${() => {
-              this._adjustTime(-24);
-            }}
-          >
-            -1d
-          </button>
-          <button
-            class="action-btn"
-            @click=${() => {
-              this._adjustTime(24);
-            }}
-          >
-            +1d
-          </button>
-          <button
-            class="action-btn"
-            @click=${() => {
-              this._adjustTime(-1);
-            }}
-          >
-            -1h
-          </button>
-          <button
-            class="action-btn"
-            @click=${() => {
-              this._adjustTime(1);
-            }}
-          >
-            +1h
-          </button>
+          ${TIME_STEPS.map(
+            ([hours, label]) =>
+              html`<button
+                class="action-btn"
+                @click=${() => {
+                  this._adjustTime(hours);
+                }}
+              >
+                ${label}
+              </button>`
+          )}
           <button
             class="action-btn"
             @click=${() => {
