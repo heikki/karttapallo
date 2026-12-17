@@ -10,12 +10,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  type AlbumRoster,
   type AlbumStore,
   createAlbumStore,
   InvalidNameError,
   UnknownAlbumError
 } from './album-store';
+import type { AlbumRoster } from './photos-library';
 
 const HELSINKI = '11111111-1111-4111-8111-111111111111';
 const LAPLAND = '22222222-2222-4222-8222-222222222222';

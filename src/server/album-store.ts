@@ -22,6 +22,8 @@ import {
 import { mkdir, readdir, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { AlbumRoster } from './photos-library';
+
 const SIDECAR_NAME = '_files.json';
 const ROUTE_NAME = '_route.json';
 const ALLOWED_EXTS = ['.gpx', '.md'];
@@ -50,11 +52,9 @@ export class InvalidNameError extends Error {
   }
 }
 
+// A name is one path segment: never empty, `.`, `..`, or holding a separator.
 function assertSafeName(name: string, kind: 'album' | 'file') {
-  if (name === '' || name === '.' || name === '..') {
-    throw new InvalidNameError(`Invalid ${kind} name: ${JSON.stringify(name)}`);
-  }
-  if (name.includes('/') || name.includes('\\') || name.includes('\0')) {
+  if (name === '' || name === '.' || name === '..' || /[\/\\\0]/v.test(name)) {
     throw new InvalidNameError(`Invalid ${kind} name: ${JSON.stringify(name)}`);
   }
 }
@@ -65,11 +65,6 @@ function isAllowedFile(name: string) {
 }
 
 /** One user album, as `photos-library` reports it. */
-export interface AlbumRoster {
-  uuid: string;
-  title: string;
-}
-
 /**
  * Reads treat an unknown album as empty; writes raise this rather than invent a
  * directory from the name, which would recreate the name-keyed layout that
