@@ -1,7 +1,7 @@
 import { computed, signal } from '@lit-labs/signals';
 
 import type { Photo } from '@/common/types';
-import { exifDatePattern } from '@/common/utils';
+import { parseExifDate } from '@/common/utils';
 
 interface Coord {
   lat: number;
@@ -55,23 +55,16 @@ export function setTimeOffset(uuid: string, totalHours: number) {
   pendingTimeOffsets.set(next);
 }
 
+function pad(n: number) {
+  return String(n).padStart(2, '0');
+}
+
+// Same wall-clock arithmetic as the server's applyHourOffset, so the preview
+// shows what a save writes.
 function applyHourOffset(dateStr: string, hours: number) {
-  if (dateStr === '' || hours === 0) return dateStr;
-  const match = exifDatePattern.exec(dateStr);
-  if (match?.groups === undefined) return dateStr;
-  const { yr, mo, dy, hr, mi, sc } = match.groups;
-  const d = new Date(
-    parseInt(yr!, 10),
-    parseInt(mo!, 10) - 1,
-    parseInt(dy!, 10),
-    parseInt(hr!, 10),
-    parseInt(mi!, 10),
-    parseInt(sc!, 10)
-  );
+  const d = parseExifDate(dateStr);
+  if (d === null) return dateStr;
   d.setTime(d.getTime() + Math.round(hours * 3600000));
-  function pad(n: number) {
-    return String(n).padStart(2, '0');
-  }
   return `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 

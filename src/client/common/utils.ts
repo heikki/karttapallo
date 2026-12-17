@@ -104,7 +104,7 @@ export function getVideoUrl(photo: Photo) {
   return `video/${photo.uuid}`;
 }
 
-export const exifDatePattern =
+const exifDatePattern =
   /^(?<yr>\d{4}):(?<mo>\d{2}):(?<dy>\d{2}) (?<hr>\d{2}):(?<mi>\d{2}):(?<sc>\d{2})$/;
 
 export function parseExifDate(dateStr: string): Date | null {
