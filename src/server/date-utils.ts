@@ -9,80 +9,57 @@ function pad(n: number) {
   return String(n).padStart(2, '0');
 }
 
-/** Apply an hour offset to an EXIF date string. */
+/**
+ * The six fields of "YYYY:MM:DD HH:MM:SS", month counted from 0, in the order
+ * `new Date(...)` and `Date.UTC(...)` take them. Null when it isn't one.
+ */
+function exifFields(
+  dateStr: string
+): [number, number, number, number, number, number] | null {
+  const g = exifDatePattern.exec(dateStr)?.groups;
+  if (g === undefined) return null;
+  return [
+    Number(g.yr),
+    Number(g.mo) - 1,
+    Number(g.dy),
+    Number(g.hr),
+    Number(g.mi),
+    Number(g.sc)
+  ];
+}
+
+/**
+ * Apply an hour offset to an EXIF date string. Runs on the host's local clock,
+ * as the client's preview of the same edit does.
+ */
 export function applyHourOffset(dateStr: string, hours: number) {
-  if (dateStr === '' || hours === 0) return dateStr;
-  const match = exifDatePattern.exec(dateStr);
-  if (match?.groups === undefined) return dateStr;
-  const { yr, mo, dy, hr, mi, sc } = match.groups;
-  const d = new Date(
-    parseInt(yr!, 10),
-    parseInt(mo!, 10) - 1,
-    parseInt(dy!, 10),
-    parseInt(hr!, 10),
-    parseInt(mi!, 10),
-    parseInt(sc!, 10)
-  );
+  if (hours === 0) return dateStr;
+  const fields = exifFields(dateStr);
+  if (fields === null) return dateStr;
+  const d = new Date(...fields);
   d.setTime(d.getTime() + Math.round(hours * 3600000));
   return `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 /** Convert local date + tz offset to UTC sortable string. */
 export function dateToUtc(dateStr: string, tz: string | null) {
-  if (dateStr === '' || tz === null || tz === '') return dateStr;
-  try {
-    const match = exifDatePattern.exec(dateStr);
-    if (match?.groups === undefined) return dateStr;
-    const g = match.groups as {
-      yr: string;
-      mo: string;
-      dy: string;
-      hr: string;
-      mi: string;
-      sc: string;
-    };
-    const offsetMs = tzOffsetMs(tz);
-
-    const d = new Date(
-      Date.UTC(
-        parseInt(g.yr, 10),
-        parseInt(g.mo, 10) - 1,
-        parseInt(g.dy, 10),
-        parseInt(g.hr, 10),
-        parseInt(g.mi, 10),
-        parseInt(g.sc, 10)
-      ) - offsetMs
-    );
-
-    return `${d.getUTCFullYear()}:${pad(d.getUTCMonth() + 1)}:${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-  } catch {
-    return dateStr;
-  }
-}
-
-/** Parse a "+03:00" / "-05:30" offset into sign, hours, and minutes. */
-function parseTzOffset(tz: string): { sign: number; h: number; m: number } {
-  const sign = tz.startsWith('+') ? 1 : -1;
-  const h = parseInt(tz.slice(1, 3), 10);
-  const m = parseInt(tz.slice(4, 6), 10);
-  return { sign, h, m };
+  if (tz === null || tz === '') return dateStr;
+  const localEpoch = localEpochFromExif(dateStr);
+  if (localEpoch === null) return dateStr;
+  return exifFromLocalEpoch(localEpoch - tzOffsetToSeconds(tz));
 }
 
 /** Get timezone offset in fractional hours. "+03:00" -> 3, "-05:30" -> -5.5 */
 export function tzOffsetHours(tz: string | null) {
   if (tz === null || tz === '') return 0;
-  const { sign, h, m } = parseTzOffset(tz);
-  return sign * (h + m / 60);
-}
-
-function tzOffsetMs(tz: string) {
-  const { sign, h, m } = parseTzOffset(tz);
-  return sign * (h * 3600000 + m * 60000);
+  return tzOffsetToSeconds(tz) / 3600;
 }
 
 /** Convert UTC offset string like "+03:00" to seconds. */
 export function tzOffsetToSeconds(offset: string) {
-  const { sign, h, m } = parseTzOffset(offset);
+  const sign = offset.startsWith('+') ? 1 : -1;
+  const h = parseInt(offset.slice(1, 3), 10);
+  const m = parseInt(offset.slice(4, 6), 10);
   return sign * (h * 3600 + m * 60);
 }
 
@@ -113,19 +90,8 @@ export function exifFromLocalEpoch(localEpochSec: number) {
  * if the string isn't an EXIF date.
  */
 export function localEpochFromExif(dateStr: string): number | null {
-  const match = exifDatePattern.exec(dateStr);
-  if (match?.groups === undefined) return null;
-  const { yr, mo, dy, hr, mi, sc } = match.groups;
-  return (
-    Date.UTC(
-      parseInt(yr!, 10),
-      parseInt(mo!, 10) - 1,
-      parseInt(dy!, 10),
-      parseInt(hr!, 10),
-      parseInt(mi!, 10),
-      parseInt(sc!, 10)
-    ) / 1000
-  );
+  const fields = exifFields(dateStr);
+  return fields === null ? null : Date.UTC(...fields) / 1000;
 }
 
 /**
@@ -136,15 +102,8 @@ export function localEpochFromExif(dateStr: string): number | null {
  *      "2024:01:15 12:00:00" in Finland → +2 (EET)
  */
 export function systemTzOffsetHours(dateStr: string) {
-  const match = exifDatePattern.exec(dateStr);
-  if (match?.groups === undefined) {
-    return -new Date().getTimezoneOffset() / 60;
-  }
-  const { yr, mo, dy } = match.groups;
-  const d = new Date(
-    parseInt(yr!, 10),
-    parseInt(mo!, 10) - 1,
-    parseInt(dy!, 10)
-  );
+  const fields = exifFields(dateStr);
+  const d =
+    fields === null ? new Date() : new Date(fields[0], fields[1], fields[2]);
   return -d.getTimezoneOffset() / 60;
 }
