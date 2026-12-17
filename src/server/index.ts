@@ -288,37 +288,29 @@ console.log(`[main] Server running on ${baseUrl}`);
 // Only ever the frame a first launch is built at before it maximizes, and the
 // size the zoom button restores to afterwards — macOS zoom toggles back to
 // whatever the window was before it filled the screen.
-const defaultFrame = { x: 100, y: 100, width: 1200, height: 800 };
-
-// Null means nothing usable was saved — a first launch after an install, or a
-// state.json we can't read. Both want the same treatment (see win.maximize
-// below), so neither is worth distinguishing from the other.
-function loadWindowState(): {
+interface Frame {
   x: number;
   y: number;
   width: number;
   height: number;
-} | null {
+}
+
+const defaultFrame: Frame = { x: 100, y: 100, width: 1200, height: 800 };
+
+// Null means nothing usable was saved — a first launch after an install, or a
+// state.json we can't read. Both want the same treatment (see win.maximize
+// below), so neither is worth distinguishing from the other.
+function loadWindowState(): Frame | null {
   try {
     const raw = getSetting(supportDir, 'window');
     if (raw === null) return null;
-    return JSON.parse(raw) as {
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    };
+    return JSON.parse(raw) as Frame;
   } catch {
     return null;
   }
 }
 
-function saveWindowState(frame: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}) {
+function saveWindowState(frame: Frame) {
   setSetting(supportDir, 'window', JSON.stringify(frame));
 }
 
