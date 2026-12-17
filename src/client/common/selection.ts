@@ -103,26 +103,23 @@ function selectNewest() {
   selectPhoto(p.uuid);
 }
 
-function next() {
+// Move through the filtered photos, wrapping at either end.
+function step(delta: 1 | -1) {
   const idx = getPhotoIndex();
   if (idx === null) return false;
   const photos = data.filteredPhotos.get();
-  if (photos.length === 0) return false;
-  const target = photos[(idx + 1) % photos.length];
+  const target = photos[(idx + delta + photos.length) % photos.length];
   if (target === undefined) return false;
   selectPhoto(target.uuid);
   return true;
 }
 
+function next() {
+  return step(1);
+}
+
 function prev() {
-  const idx = getPhotoIndex();
-  if (idx === null) return false;
-  const photos = data.filteredPhotos.get();
-  if (photos.length === 0) return false;
-  const target = photos[(idx - 1 + photos.length) % photos.length];
-  if (target === undefined) return false;
-  selectPhoto(target.uuid);
-  return true;
+  return step(-1);
 }
 
 function pick(uuid: string) {
