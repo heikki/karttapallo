@@ -56,38 +56,12 @@ export function refreshInfo(uuid: string) {
   panel.load(uuid);
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function formatSimpleValue(value: boolean | string | number) {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (typeof value === 'string') {
-    return value === '' ? '<em>—</em>' : escapeHtml(value);
-  }
-  return String(value);
-}
-
+/**
+ * A row's value as plain text. The metadata holds only strings and numbers,
+ * and the photo record adds string lists. Lit escapes the text on render.
+ */
 function formatValue(value: unknown) {
-  if (value === null || value === undefined) return '<em>—</em>';
-  if (
-    typeof value === 'boolean' ||
-    typeof value === 'string' ||
-    typeof value === 'number'
-  ) {
-    return formatSimpleValue(value);
-  }
-  if (Array.isArray(value)) {
-    if (value.length === 0) return '<em>—</em>';
-    return value
-      .map((v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v)))
-      .join(', ');
-  }
-  if (typeof value === 'object') {
-    const json = JSON.stringify(value, null, 2);
-    return `<details><summary>object</summary><pre style="font-size:11px;white-space:pre-wrap">${escapeHtml(json)}</pre></details>`;
-  }
-  return '';
+  return Array.isArray(value) ? value.join(', ') : String(value);
 }
 
 /**
@@ -533,6 +507,7 @@ export class InfoPanel extends SignalWatcher(LitElement) {
     if (this._data === null || !(key in this._data)) return null;
     const val = this._data[key];
     if (isEmptyValue(val) && !ALWAYS_SHOWN.has(key)) return null;
+    const wrap = WRAPPED.has(key) ? 'wrap' : nothing;
     if (key === 'uuid') {
       const uuid = typeof val === 'string' ? val : '';
       return html`<tr>
@@ -562,7 +537,7 @@ export class InfoPanel extends SignalWatcher(LitElement) {
     if (key === 'albums') {
       return html`<tr>
         <td>${label}</td>
-        <td class=${WRAPPED.has(key) ? 'wrap' : nothing}>
+        <td class=${wrap}>
           ${(val as string[]).map(
             (album, i) =>
               html`${i === 0 ? nothing : ', '}<button
@@ -579,13 +554,10 @@ export class InfoPanel extends SignalWatcher(LitElement) {
         </td>
       </tr>`;
     }
-    // Use innerHTML for values that may contain HTML (em, details, etc.)
+    const shown = isEmptyValue(val) ? html`<em>—</em>` : formatValue(val);
     return html`<tr>
       <td>${label}</td>
-      <td
-        class=${WRAPPED.has(key) ? 'wrap' : nothing}
-        .innerHTML=${formatValue(val)}
-      ></td>
+      <td class=${wrap}>${shown}</td>
     </tr>`;
   }
 }

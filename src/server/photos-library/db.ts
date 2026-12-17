@@ -797,18 +797,6 @@ function queryMetaRelations(db: Database, uuid: string, set: SetFn) {
           .map((r) => r.ZTITLE);
   if (keywords.length > 0) set('keywords', keywords.join(', '));
 
-  const joinTable = discoverJoinTable(db);
-  const albums = db
-    .query<{ ZTITLE: string }, [string]>(
-      `SELECT g.ZTITLE FROM ZGENERICALBUM g
-       JOIN ${joinTable.tableName} j ON g.Z_PK = j.${joinTable.albumColumn}
-       JOIN ZASSET a ON a.Z_PK = j.${joinTable.assetColumn}
-       WHERE a.ZUUID = ? AND g.ZTITLE IS NOT NULL AND g.ZKIND = 2`
-    )
-    .all(uuid)
-    .map((r) => r.ZTITLE);
-  if (albums.length > 0) set('albums', albums.join(', '));
-
   const persons = db
     .query<{ name: string }, [string]>(
       `SELECT COALESCE(p.ZDISPLAYNAME, p.ZFULLNAME) AS name

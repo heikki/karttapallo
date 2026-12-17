@@ -118,6 +118,22 @@ describe('<info-panel>', () => {
     el.remove();
   });
 
+  test('shows markup in a value as text', async () => {
+    const el = await mount();
+    (el as unknown as { _data: Record<string, unknown> })._data = {
+      filename: '<b>A & B</b>.HEIC',
+      place: ['Café <i>Ursula</i>', 'Helsinki']
+    };
+    el.requestUpdate();
+    await el.updateComplete;
+    const cells = [...(el.shadowRoot?.querySelectorAll('td') ?? [])];
+    const texts = cells.map((td) => td.textContent.trim());
+    expect(texts).toContain('<b>A & B</b>.HEIC');
+    expect(texts).toContain('Café <i>Ursula</i>, Helsinki');
+    expect(el.shadowRoot?.querySelector('td b, td i')).toBeNull();
+    el.remove();
+  });
+
   test('drops a section heading when the photo has none of its rows', async () => {
     const el = await mount();
     (el as unknown as { _data: Record<string, unknown> })._data = {
