@@ -258,27 +258,12 @@ function insertWaypointAt(segIdx: number, lon: number, lat: number) {
   if (method === undefined || method === 'none') return;
 
   route.insertWaypoint(segIdx, lon, lat);
-
-  if (method !== 'straight') {
-    void Promise.all([
-      route.rerouteSegment(segIdx),
-      route.rerouteSegment(segIdx + 1)
-    ]);
-  }
-
-  scheduleAutoSave();
+  rerouteAndSave(segIdx, segIdx + 1);
 }
 
 function removeWaypointAt(pointIdx: number) {
-  const segBefore = pointIdx - 1;
-  const method = route.removeWaypoint(pointIdx);
-  if (method === null) return;
-
-  if (method !== 'straight') {
-    void route.rerouteSegment(segBefore);
-  }
-
-  scheduleAutoSave();
+  if (route.removeWaypoint(pointIdx) === null) return;
+  rerouteAndSave(pointIdx - 1);
 }
 
 // ---------- Segment routing popup ----------
@@ -367,20 +352,16 @@ function onDragEnd() {
   const idx = interaction.pointIdx;
   teardownDragListeners();
   transition({ kind: 'idle' });
-  rerouteAfterDrag(idx);
+  rerouteAndSave(idx - 1, idx);
 }
 
-function rerouteAfterDrag(pointIdx: number) {
-  const cur = route.current.get();
-  if (cur === null) return;
-  const segBefore = pointIdx - 1;
-  const segAfter = pointIdx;
-  const segs = cur.data.segments;
-  const fireBefore = segBefore >= 0 && segs[segBefore]?.method !== 'straight';
-  const fireAfter =
-    segAfter < segs.length && segs[segAfter]?.method !== 'straight';
-  if (fireBefore) void route.rerouteSegment(segBefore);
-  if (fireAfter) void route.rerouteSegment(segAfter);
+/**
+ * Refetch the given segments and save the route. `rerouteSegment` leaves
+ * straight, unrouted and out-of-range segments alone, so callers pass every
+ * segment a change touched.
+ */
+function rerouteAndSave(...segIdxs: number[]) {
+  for (const segIdx of segIdxs) void route.rerouteSegment(segIdx);
   scheduleAutoSave();
 }
 
