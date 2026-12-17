@@ -142,7 +142,8 @@ export function buildItemEntry(
   const { date, tz } = deriveLocalTime(record);
   const terms = termsFor(searchIndex, record.uuid);
 
-  const base = {
+  // Key order is part of the snapshot: a rebuild compares JSON text.
+  return {
     uuid: record.uuid,
     type: record.type,
     full: `full/${record.uuid}.jpg`,
@@ -151,10 +152,10 @@ export function buildItemEntry(
     lon: record.lon,
     date,
     tz,
-    camera: record.camera
-  };
-
-  const tail = {
+    camera: record.camera,
+    ...(record.type === 'video'
+      ? { duration: formatDuration(record.duration) }
+      : {}),
     gps: record.gps,
     gps_accuracy: record.gps_accuracy,
     albums: sorted.albums,
@@ -163,11 +164,6 @@ export function buildItemEntry(
     labels: terms.labels,
     photos_url: photosUrl
   };
-
-  if (record.type === 'video') {
-    return { ...base, duration: formatDuration(record.duration), ...tail };
-  }
-  return { ...base, ...tail };
 }
 
 function sortEntries(entries: ItemEntry[]) {
@@ -320,14 +316,15 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
       }
     }
 
+    const byUuid = new Map(items.map((i) => [i.uuid, i]));
     const tzResults = new Map<string, LocalTime | null>();
     const locationResults = writeLocationEdits(
       edits.locationEdits,
-      items,
+      byUuid,
       writer,
       tzResults
     );
-    const timeResults = writeTimeEdits(edits.timeEdits, items, writer);
+    const timeResults = writeTimeEdits(edits.timeEdits, byUuid, writer);
 
     if (edits.locationEdits.length > 0 || edits.timeEdits.length > 0) {
       writer.quitPhotosApp();
@@ -342,12 +339,12 @@ export function openItemStore(options: OpenItemStoreOptions): ItemStore {
     );
     const okTime = new Set(timeResults.filter((r) => r.ok).map((r) => r.uuid));
     mutateLocations(
-      items,
+      byUuid,
       edits.locationEdits.filter((e) => okLoc.has(e.uuid)),
       tzResults
     );
     mutateTimes(
-      items,
+      byUuid,
       edits.timeEdits.filter((e) => okTime.has(e.uuid))
     );
 
@@ -391,7 +388,7 @@ function instantOf(item: ItemEntry): number | null {
 // eslint-disable-next-line complexity -- sequential edits with tz lookup
 function writeLocationEdits(
   edits: LocationEdit[],
-  items: ItemEntry[],
+  items: Map<string, ItemEntry>,
   writer: PhotosWriter,
   tzResults: Map<string, LocalTime | null>
 ): EditResult[] {
@@ -399,7 +396,7 @@ function writeLocationEdits(
   for (const edit of edits) {
     try {
       writer.setLocation(edit.uuid, edit.lat, edit.lon);
-      const item = items.find((i) => i.uuid === edit.uuid);
+      const item = items.get(edit.uuid);
       const oldTz = item?.tz ?? null;
       const tzName = tzNameFromCoords(edit.lat, edit.lon);
       // Re-localize through the same durable pair the display path uses (UTC
@@ -426,12 +423,12 @@ function writeLocationEdits(
 
 function writeTimeEdits(
   edits: TimeEdit[],
-  items: ItemEntry[],
+  items: Map<string, ItemEntry>,
   writer: PhotosWriter
 ): EditResult[] {
   const results: EditResult[] = [];
   for (const edit of edits) {
-    const item = items.find((i) => i.uuid === edit.uuid);
+    const item = items.get(edit.uuid);
     if (item === undefined) {
       results.push({
         uuid: edit.uuid,
@@ -470,12 +467,12 @@ function writeTimeEdits(
 }
 
 function mutateLocations(
-  items: ItemEntry[],
+  items: Map<string, ItemEntry>,
   edits: LocationEdit[],
   tzResults: Map<string, LocalTime | null>
 ) {
   for (const edit of edits) {
-    const item = items.find((i) => i.uuid === edit.uuid);
+    const item = items.get(edit.uuid);
     if (item === undefined) continue;
     item.lat = edit.lat;
     item.lon = edit.lon;
@@ -492,9 +489,9 @@ function mutateLocations(
   }
 }
 
-function mutateTimes(items: ItemEntry[], edits: TimeEdit[]) {
+function mutateTimes(items: Map<string, ItemEntry>, edits: TimeEdit[]) {
   for (const edit of edits) {
-    const item = items.find((i) => i.uuid === edit.uuid);
+    const item = items.get(edit.uuid);
     if (item !== undefined) {
       item.date = applyHourOffset(item.date, edit.hours);
     }
