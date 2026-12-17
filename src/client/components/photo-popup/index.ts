@@ -7,13 +7,12 @@ import * as edits from '@/common/edits';
 import * as interactionMode from '@/common/interaction-mode';
 import type { Photo } from '@/common/types';
 import {
-  computeDateOffsetHours,
-  computeFullDatetimeOffsetHours,
   editableDateStr,
   formatCoords,
   formatDate,
   getThumbUrl,
   isVideo,
+  offsetHoursTo,
   parseExifDate,
   parseUserDatetime
 } from '@/common/utils';
@@ -22,26 +21,6 @@ import {
 // paste-button visibility reacts the moment the user copies.
 const copiedLocation = signal<{ lat: number; lon: number } | null>(null);
 const copiedDate = signal<string | null>(null);
-
-function computeManualDateOffset(
-  originalDate: string,
-  parsed: { day: string; time: string | null }
-): number | null {
-  if (parsed.time === null) {
-    return computeDateOffsetHours(originalDate, parsed.day);
-  }
-  const timeParts = parsed.time.split(':').map(Number);
-  const dayParts = parsed.day.split(':');
-  const target = new Date(
-    parseInt(dayParts[0]!, 10),
-    parseInt(dayParts[1]!, 10) - 1,
-    parseInt(dayParts[2]!, 10),
-    timeParts[0] ?? 0,
-    timeParts[1] ?? 0,
-    timeParts[2] ?? 0
-  );
-  return computeFullDatetimeOffsetHours(originalDate, target);
-}
 
 @customElement('photo-popup')
 export class PhotoPopup extends SignalWatcher(LitElement) {
@@ -194,7 +173,7 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
     if (copied === null) return;
     const parsed = parseExifDate(copied);
     if (parsed === null) return;
-    const offset = computeFullDatetimeOffsetHours(photo.date, parsed);
+    const offset = offsetHoursTo(photo.date, parsed);
     if (offset === null) return;
     edits.setTimeOffset(photo.uuid, offset);
   }
@@ -219,14 +198,10 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
     const photo = this.photo;
     if (photo === null) return;
     if (value.trim() === '') return;
-    const yearStr = photo.date.split(':')[0];
-    const fallbackYear =
-      yearStr !== undefined && yearStr !== ''
-        ? parseInt(yearStr, 10)
-        : new Date().getFullYear();
-    const parsed = parseUserDatetime(value, fallbackYear);
-    const offset =
-      parsed === null ? null : computeManualDateOffset(photo.date, parsed);
+    const original = parseExifDate(photo.date);
+    const target =
+      original === null ? null : parseUserDatetime(value, original);
+    const offset = target === null ? null : offsetHoursTo(photo.date, target);
     if (offset === null) {
       this._dateInvalid = true;
       return;
