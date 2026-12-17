@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import {
   albumOptions,
@@ -20,6 +20,7 @@ import {
   yearOptions
 } from './data';
 import type { Photo } from './types';
+import { flushUrl } from './url-state';
 
 function photo(overrides: Partial<Photo> = {}): Photo {
   return {
@@ -440,5 +441,40 @@ describe('verbs', () => {
     expect(f.camera).toBe('all');
     expect(f.gps.sort()).toEqual(['exif', 'inferred', 'user']);
     expect(f.media.sort()).toEqual(['photo', 'video']);
+  });
+});
+
+describe('URL', () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    // A URL flush also saves the view to the server.
+    globalThis.fetch = mock(() =>
+      Promise.resolve(new Response(null, { status: 204 }))
+    ) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    flushUrl();
+    globalThis.fetch = originalFetch;
+  });
+
+  function urlParam(key: string) {
+    flushUrl();
+    return new URLSearchParams(location.search).get(key);
+  }
+
+  test('keeps a gps selection of all four values', async () => {
+    toggleGps('none');
+    await flush();
+    expect(urlParam('gps')).toBe('exif,inferred,user,none');
+  });
+
+  test('omits the default gps selection', async () => {
+    toggleGps('none');
+    await flush();
+    resetFilters();
+    await flush();
+    expect(urlParam('gps')).toBeNull();
   });
 });

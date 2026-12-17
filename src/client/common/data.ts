@@ -18,10 +18,6 @@ export interface Filters {
 
 const ALL_GPS = ['exif', 'inferred', 'user', 'none'];
 const ALL_MEDIA = ['photo', 'video'];
-// 'none' is excluded by default — photos without GPS are hidden until the
-// user activates that toggle.
-const DEFAULT_GPS = ['exif', 'inferred', 'user'];
-const DEFAULT_MEDIA: string[] = [...ALL_MEDIA];
 
 // Synthetic option for photos not in any user album, mirrors '(unknown)' in
 // the camera filter. Photos with empty `albums` are matched by this label.
@@ -35,59 +31,65 @@ function cameraOf(p: Photo): string {
   return p.camera ?? '(unknown)';
 }
 
-const FILTER_KEYS = ['year', 'album', 'camera', 'gps', 'media', 'q'] as const;
-
 const DEFAULTS: Filters = {
   year: 'all',
-  gps: [...DEFAULT_GPS],
-  media: [...DEFAULT_MEDIA],
+  // 'none' is excluded by default — photos without GPS are hidden until the
+  // user activates that toggle.
+  gps: ['exif', 'inferred', 'user'],
+  media: [...ALL_MEDIA],
   album: 'all',
   camera: 'all',
   search: ''
 };
 
 // --- URL codec --------------------------------------------------------
+//
+// A filter is omitted from the URL while it holds its default value.
+
+type SingleField = 'year' | 'album' | 'camera' | 'search';
+type MultiField = 'gps' | 'media';
+
+const SINGLE_PARAMS: Array<[param: string, field: SingleField]> = [
+  ['year', 'year'],
+  ['album', 'album'],
+  ['camera', 'camera'],
+  ['q', 'search']
+];
+
+const MULTI_PARAMS: Array<[field: MultiField, allowed: string[]]> = [
+  ['gps', ALL_GPS],
+  ['media', ALL_MEDIA]
+];
+
+function sameValues(a: string[], b: string[]) {
+  return a.length === b.length && b.every((v) => a.includes(v));
+}
 
 function readFiltersFromUrl(): Partial<Filters> {
   const params = new URLSearchParams(location.search);
   const result: Partial<Filters> = {};
-  const year = params.get('year');
-  if (year !== null) result.year = year;
-  const album = params.get('album');
-  if (album !== null) result.album = album;
-  const camera = params.get('camera');
-  if (camera !== null) result.camera = camera;
-  const search = params.get('q');
-  if (search !== null) result.search = search;
-  const gps = params.get('gps');
-  if (gps !== null) {
-    result.gps = gps.split(',').filter((v) => ALL_GPS.includes(v));
+  for (const [param, field] of SINGLE_PARAMS) {
+    const value = params.get(param);
+    if (value !== null) result[field] = value;
   }
-  const media = params.get('media');
-  if (media !== null) {
-    result.media = media.split(',').filter((v) => ALL_MEDIA.includes(v));
+  for (const [field, allowed] of MULTI_PARAMS) {
+    const value = params.get(field);
+    if (value !== null) {
+      result[field] = value.split(',').filter((v) => allowed.includes(v));
+    }
   }
   return result;
 }
 
 function writeFiltersToUrl(f: Filters) {
   updateUrl((params) => {
-    for (const key of FILTER_KEYS) params.delete(key);
-    if (f.year !== 'all') params.set('year', f.year);
-    if (f.album !== 'all') params.set('album', f.album);
-    if (f.camera !== 'all') params.set('camera', f.camera);
-    if (f.search !== '') params.set('q', f.search);
-    if (
-      f.gps.length !== ALL_GPS.length ||
-      !ALL_GPS.every((v) => f.gps.includes(v))
-    ) {
-      params.set('gps', f.gps.join(','));
+    for (const [param, field] of SINGLE_PARAMS) {
+      if (f[field] === DEFAULTS[field]) params.delete(param);
+      else params.set(param, f[field]);
     }
-    if (
-      f.media.length !== ALL_MEDIA.length ||
-      !ALL_MEDIA.every((v) => f.media.includes(v))
-    ) {
-      params.set('media', f.media.join(','));
+    for (const [field] of MULTI_PARAMS) {
+      if (sameValues(f[field], DEFAULTS[field])) params.delete(field);
+      else params.set(field, f[field].join(','));
     }
   });
 }
@@ -98,7 +100,10 @@ export const photos = signal<Photo[]>([]);
 
 // Seed from URL at module load. Cascade waits for photos to load so we
 // can validate album/camera against what actually exists.
-const _filters = signal<Filters>({ ...DEFAULTS, ...readFiltersFromUrl() });
+const _filters = signal<Filters>({
+  ...structuredClone(DEFAULTS),
+  ...readFiltersFromUrl()
+});
 
 /** Read-only view; mutate via verbs below. */
 export const filters = computed(() => _filters.get());
@@ -282,32 +287,35 @@ export function setSearch(search: string) {
   set({ ...cur, search, year: 'all', album: 'all', camera: 'all' });
 }
 
-export function toggleGps(value: string) {
+function toggle(field: MultiField, value: string) {
   const cur = _filters.get();
-  const gps = cur.gps.includes(value)
-    ? cur.gps.filter((v) => v !== value)
-    : [...cur.gps, value];
-  set({ ...cur, gps });
+  const values = cur[field].includes(value)
+    ? cur[field].filter((v) => v !== value)
+    : [...cur[field], value];
+  set({ ...cur, [field]: values });
+}
+
+// A second solo of the same value returns the field to its default.
+function solo(field: MultiField, value: string) {
+  const cur = _filters.get();
+  const isSolo = cur[field].length === 1 && cur[field][0] === value;
+  set({ ...cur, [field]: isSolo ? [...DEFAULTS[field]] : [value] });
+}
+
+export function toggleGps(value: string) {
+  toggle('gps', value);
 }
 
 export function soloGps(value: string) {
-  const cur = _filters.get();
-  const isSolo = cur.gps.length === 1 && cur.gps[0] === value;
-  set({ ...cur, gps: isSolo ? [...DEFAULT_GPS] : [value] });
+  solo('gps', value);
 }
 
 export function toggleMedia(value: string) {
-  const cur = _filters.get();
-  const media = cur.media.includes(value)
-    ? cur.media.filter((v) => v !== value)
-    : [...cur.media, value];
-  set({ ...cur, media });
+  toggle('media', value);
 }
 
 export function soloMedia(value: string) {
-  const cur = _filters.get();
-  const isSolo = cur.media.length === 1 && cur.media[0] === value;
-  set({ ...cur, media: isSolo ? [...DEFAULT_MEDIA] : [value] });
+  solo('media', value);
 }
 
 // Single-choice filters can only be widened all the way to 'all'; the
@@ -336,12 +344,7 @@ export function revealPhoto(p: Photo) {
 }
 
 export function resetFilters() {
-  _filters.set({
-    ...DEFAULTS,
-    gps: [...DEFAULT_GPS],
-    media: [...DEFAULT_MEDIA],
-    search: ''
-  });
+  _filters.set(structuredClone(DEFAULTS));
 }
 
 // --- Effects ----------------------------------------------------------
