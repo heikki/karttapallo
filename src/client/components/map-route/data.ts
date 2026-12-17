@@ -26,14 +26,25 @@ export interface RouteData {
 
 // ---------- Construction ----------
 
-function makeStraightSegment(from: RoutePoint, to: RoutePoint): RouteSegment {
+type LonLat = Pick<RoutePoint, 'lon' | 'lat'>;
+
+/** A two-point segment. Routing fills in the full geometry later. */
+function segmentBetween(
+  from: LonLat,
+  to: LonLat,
+  method: SegMethod = 'straight'
+): RouteSegment {
   return {
-    method: 'straight',
+    method,
     geometry: [
       [from.lon, from.lat],
       [to.lon, to.lat]
     ]
   };
+}
+
+function bySortKey(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** Replace a segment at segIdx. Returns a new RouteData. */
@@ -61,7 +72,7 @@ export function removePoint(r: RouteData, k: number): RouteData {
   points.splice(k, 1);
   segments.splice(k, 1);
   if (k > 0) {
-    segments[k - 1] = makeStraightSegment(points[k - 1]!, points[k]!);
+    segments[k - 1] = segmentBetween(points[k - 1]!, points[k]!);
   }
   return { points, segments };
 }
@@ -79,24 +90,19 @@ export function insertPoint(
     return { points, segments };
   }
   if (k <= 0) {
-    segments.unshift(makeStraightSegment(pt, points[0]!));
+    segments.unshift(segmentBetween(pt, points[0]!));
     points.unshift(pt);
     return { points, segments };
   }
   if (k >= points.length) {
-    segments.push(makeStraightSegment(points[points.length - 1]!, pt));
+    segments.push(segmentBetween(points[points.length - 1]!, pt));
     points.push(pt);
     return { points, segments };
   }
   const prev = points[k - 1]!;
   const next = points[k]!;
   points.splice(k, 0, pt);
-  segments.splice(
-    k - 1,
-    1,
-    makeStraightSegment(prev, pt),
-    makeStraightSegment(pt, next)
-  );
+  segments.splice(k - 1, 1, segmentBetween(prev, pt), segmentBetween(pt, next));
   return { points, segments };
 }
 
@@ -137,25 +143,14 @@ export function insertWaypoint(
   const points = r.points.slice();
   points.splice(segIdx + 1, 0, newPoint);
 
-  const oldSeg = r.segments[segIdx]!;
-  const prevPt = r.points[segIdx]!;
-  const nextPt = r.points[segIdx + 1]!;
-  const seg1: RouteSegment = {
-    method: oldSeg.method,
-    geometry: [
-      [prevPt.lon, prevPt.lat],
-      [lon, lat]
-    ]
-  };
-  const seg2: RouteSegment = {
-    method: oldSeg.method,
-    geometry: [
-      [lon, lat],
-      [nextPt.lon, nextPt.lat]
-    ]
-  };
+  const { method } = r.segments[segIdx]!;
   const segments = r.segments.slice();
-  segments.splice(segIdx, 1, seg1, seg2);
+  segments.splice(
+    segIdx,
+    1,
+    segmentBetween(r.points[segIdx]!, newPoint, method),
+    segmentBetween(newPoint, r.points[segIdx + 1]!, method)
+  );
   return { points, segments };
 }
 
@@ -166,22 +161,15 @@ export function removeWaypoint(
 ): { route: RouteData; method: SegMethod } | null {
   if (r.points[pointIdx]?.type !== 'waypoint') return null;
 
-  const segBefore = pointIdx - 1;
-  const prevPt = r.points[pointIdx - 1]!;
-  const nextPt = r.points[pointIdx + 1]!;
-  const method = r.segments[segBefore]?.method ?? 'straight';
-
+  const method = r.segments[pointIdx - 1]?.method ?? 'straight';
   const points = r.points.slice();
   points.splice(pointIdx, 1);
-  const merged: RouteSegment = {
-    method,
-    geometry: [
-      [prevPt.lon, prevPt.lat],
-      [nextPt.lon, nextPt.lat]
-    ]
-  };
   const segments = r.segments.slice();
-  segments.splice(segBefore, 2, merged);
+  segments.splice(
+    pointIdx - 1,
+    2,
+    segmentBetween(r.points[pointIdx - 1]!, r.points[pointIdx + 1]!, method)
+  );
   return { route: { points, segments }, method };
 }
 
@@ -197,34 +185,23 @@ export function updateAdjacentSegments(
   const points = r.points.slice();
   points[pointIdx] = { ...pt, lon, lat };
 
+  const moved = points[pointIdx];
   const segments = r.segments.slice();
-  const before = pointIdx - 1;
-  if (before >= 0) {
-    const seg = segments[before];
-    if (seg !== undefined) {
-      const prev = points[pointIdx - 1]!;
-      segments[before] = {
-        ...seg,
-        geometry: [
-          [prev.lon, prev.lat],
-          [lon, lat]
-        ]
-      };
-    }
+  const before = segments[pointIdx - 1];
+  if (before !== undefined) {
+    segments[pointIdx - 1] = segmentBetween(
+      points[pointIdx - 1]!,
+      moved,
+      before.method
+    );
   }
-  const after = pointIdx;
-  if (after < segments.length) {
-    const seg = segments[after];
-    if (seg !== undefined) {
-      const next = points[pointIdx + 1]!;
-      segments[after] = {
-        ...seg,
-        geometry: [
-          [lon, lat],
-          [next.lon, next.lat]
-        ]
-      };
-    }
+  const after = segments[pointIdx];
+  if (after !== undefined) {
+    segments[pointIdx] = segmentBetween(
+      moved,
+      points[pointIdx + 1]!,
+      after.method
+    );
   }
   return { points, segments };
 }
@@ -288,11 +265,7 @@ export function syncPhotoPoints(
           geometry: [...before.geometry.slice(0, -1), newCoord]
         };
       } else {
-        const prev = points[i - 1]!;
-        segments[i - 1] = {
-          method: 'straight',
-          geometry: [[prev.lon, prev.lat], newCoord]
-        };
+        segments[i - 1] = segmentBetween(points[i - 1]!, loc);
       }
     }
     const after = segments[i];
@@ -303,11 +276,7 @@ export function syncPhotoPoints(
           geometry: [newCoord, ...after.geometry.slice(1)]
         };
       } else {
-        const next = points[i + 1]!;
-        segments[i] = {
-          method: 'straight',
-          geometry: [newCoord, [next.lon, next.lat]]
-        };
+        segments[i] = segmentBetween(loc, points[i + 1]!);
       }
     }
     cur = { points, segments };
@@ -348,11 +317,9 @@ function computeSortedUuids(
   currentUuids: string[],
   sortKeys: Map<string, string>
 ): string[] {
-  return [...currentUuids].sort((a, b) => {
-    const ka = sortKeys.get(a)!;
-    const kb = sortKeys.get(b)!;
-    return ka < kb ? -1 : ka > kb ? 1 : 0;
-  });
+  return [...currentUuids].sort((a, b) =>
+    bySortKey(sortKeys.get(a)!, sortKeys.get(b)!)
+  );
 }
 
 function snapshotPointsByUuid(
@@ -374,11 +341,11 @@ function withSegmentsResetAround(
 ): RouteData {
   const segments = r.segments.slice();
   if (idx > 0 && idx - 1 < segments.length) {
-    segments[idx - 1] = makeStraightSegment(r.points[idx - 1]!, pt);
+    segments[idx - 1] = segmentBetween(r.points[idx - 1]!, pt);
   }
   const next = r.points[idx + 1];
   if (idx < segments.length && next !== undefined) {
-    segments[idx] = makeStraightSegment(pt, next);
+    segments[idx] = segmentBetween(pt, next);
   }
   return { points: r.points, segments };
 }
@@ -482,9 +449,7 @@ export function buildDefault(photos: Photo[]): RouteData | null {
     });
   }
   if (located.length < 2) return null;
-  located.sort((a, b) =>
-    a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0
-  );
+  located.sort((a, b) => bySortKey(a.sortKey, b.sortKey));
 
   const points: RoutePoint[] = located.map((p) => ({
     type: 'photo' as const,
@@ -492,15 +457,8 @@ export function buildDefault(photos: Photo[]): RouteData | null {
     lon: p.lon,
     lat: p.lat
   }));
-  const segments: RouteSegment[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    segments.push({
-      method: 'straight',
-      geometry: [
-        [points[i]!.lon, points[i]!.lat],
-        [points[i + 1]!.lon, points[i + 1]!.lat]
-      ]
-    });
-  }
+  const segments = points
+    .slice(1)
+    .map((to, i) => segmentBetween(points[i]!, to));
   return { points, segments };
 }
