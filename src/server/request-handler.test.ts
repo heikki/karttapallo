@@ -17,13 +17,6 @@ function get(path: string) {
   return fetch(new Request(`http://127.0.0.1${path}`));
 }
 
-// Status is what these assert on, not bodies. `bunfig.toml` preloads happy-dom
-// for the Lit tests, which replaces the global Response — and happy-dom's does
-// not special-case a BunFile, so a file response reads back as the string
-// "[object Blob]". Under a real server the bytes are served correctly; the E2E
-// suite covers that. A traversal that got through would answer 200, so the
-// status check is the assertion that matters here anyway.
-
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'karttapallo-request-'));
   root = join(tmp, 'static');
@@ -42,11 +35,15 @@ afterEach(() => {
 
 describe('static files', () => {
   test('serves a file under the root', async () => {
-    expect((await get('/sub/page.html')).status).toBe(200);
+    const res = await get('/sub/page.html');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('page');
   });
 
   test('serves index.html for the root path', async () => {
-    expect((await get('/')).status).toBe(200);
+    const res = await get('/');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('<h1>home</h1>');
   });
 
   test('404 for a file that is not there', async () => {

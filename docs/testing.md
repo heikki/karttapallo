@@ -28,13 +28,11 @@ Seed: `src/client/common/interaction-mode.test.ts`.
 
 In-process server modules backed by tempdir state. `item-store.ts` opens against a tempdir snapshot with an injected `PhotosWriter` and `buildFreshItems`; `state.ts` and `album-store.ts` round-trip through tempdir JSON, the latter with an injected album roster so no library is needed; `cache-root.ts` and `request-handler.ts` assert on what a tempdir holds and what a request may reach; `photos-library/db.ts` covers the schema-shape discovery its queries depend on against in-memory databases, and will eventually point the queries themselves at a committed fixture sqlite.
 
-`request-handler.test.ts` asserts on response **status**, not bodies: `bunfig.toml` preloads happy-dom for Tier 3, which replaces the global `Response`, and happy-dom's does not special-case a `BunFile` — a served file reads back as the string `"[object Blob]"`. Anything asserting on served bytes belongs in Tier 5.
-
 Seed: `src/server/item-store.test.ts`.
 
 ### Tier 3 — Lit components (`bun:test` + happy-dom)
 
-Lit elements instantiated and mounted into a happy-dom document via `bunfig.toml` `[test] preload = ["./src/client/test-setup.ts"]`. Tests construct elements with `new ComponentClass()` (rather than `document.createElement`, since happy-dom doesn't auto-upgrade unregistered tags), append them to `document.body`, await `updateComplete`, then assert against `shadowRoot.textContent` or attributes. Suitable for leaf components with no transitive map/MapLibre dependencies; heavier components are best left to Tier 5 in WebKit.
+Lit elements instantiated and mounted into a happy-dom document. Each such file opts in with a `// @vitest-environment happy-dom` comment on its first line; every other file runs on Bun's own globals, so server tests see Bun's `Request` and `Response`. `bun run test` passes `--parallel`, which gives each file its own window and module registry; without it, a Lit module loaded under one window stays bound to it. Tests construct elements with `new ComponentClass()` (rather than `document.createElement`, since happy-dom doesn't auto-upgrade unregistered tags), append them to `document.body`, await `updateComplete`, then assert against `shadowRoot.textContent` or attributes. Suitable for leaf components with no transitive map/MapLibre dependencies; heavier components are best left to Tier 5 in WebKit.
 
 Seed: `src/client/components/info-panel/index.test.ts`.
 

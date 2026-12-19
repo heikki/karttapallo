@@ -1,6 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-
-import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { describe, expect, test } from 'bun:test';
 
 import { enterUrl, newWindowKey, windowOnly } from './window-only';
 
@@ -10,15 +8,6 @@ const fetch = windowOnly(
   key,
   async () => await Promise.resolve(new Response('app'))
 );
-
-// The preloaded happy-dom swaps in a Request and Response that drop Cookie and
-// Set-Cookie, the very headers this is about, so it runs on Bun's own.
-beforeAll(async () => {
-  await GlobalRegistrator.unregister();
-});
-afterAll(() => {
-  GlobalRegistrator.register({ url: 'http://localhost/' });
-});
 
 describe('windowOnly', () => {
   test('lets the window in with its key, on the view it was opened for', async () => {

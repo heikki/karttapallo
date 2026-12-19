@@ -18,29 +18,29 @@
     "lint": "eslint .",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "test": "bun test",
+    "test": "bun test --parallel",
     "e2e": "NODE_NO_WARNINGS=1 playwright test",
     "e2e:headed": "NODE_NO_WARNINGS=1 E2E_HEADED=1 playwright test --headed",
     "e2e:install": "playwright install webkit"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^20.14.6",
-    "@playwright/test": "^1.64.0",
+    "@playwright/test": "^1.66.1",
     "@total-typescript/tsconfig": "^1.0.4",
-    "@types/bun": "1.4.3",
+    "@types/bun": "1.5.0",
     "@types/geojson": "^7946.0.16",
-    "eslint": "10.12.0",
+    "eslint": "10.17.0",
     "eslint-config-love": "158.0.0",
+    "happy-dom": "^21.0.4",
     "typescript": "^6.0.3"
   },
   "dependencies": {
     "@lit-labs/signals": "0.3.0",
     "@lit/context": "^1.1.6",
-    "@turf/distance": "^7.4.0",
-    "@turf/helpers": "^7.4.0",
-    "electrobun": "2.0.2",
-    "geo-tz": "8.1.9",
+    "@turf/distance": "^7.5.1",
+    "@turf/helpers": "^7.5.1",
+    "electrobun": "2.0.8",
+    "geo-tz": "8.1.11",
     "lit": "^3.3.3",
-    "maplibre-gl": "^6.14.0"
+    "maplibre-gl": "^6.23.0"
   }
 }

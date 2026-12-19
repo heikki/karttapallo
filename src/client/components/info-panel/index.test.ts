@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import * as data from '@/common/data';
@@ -194,6 +196,9 @@ describe('<info-panel>', () => {
 
     data.photos.set([]);
     data.resetFilters();
+    // Let the signal watcher's queued update run while the element is still
+    // connected. @lit-labs/signals throws if it runs after disconnect.
+    await Bun.sleep(0);
     el.remove();
   });
 
