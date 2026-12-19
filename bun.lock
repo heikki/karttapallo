@@ -15,7 +15,7 @@
         "maplibre-gl": "^6.23.0",
       },
       "devDependencies": {
-        "@playwright/test": "^1.66.1",
+        "@playwright/test": "1.66.1",
         "@total-typescript/tsconfig": "^1.0.4",
         "@types/bun": "1.5.0",
         "@types/geojson": "^7946.0.16",

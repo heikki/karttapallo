@@ -11,19 +11,21 @@ permissions:
 # The jobs run at the same time. Only the native bridge needs macOS: the E2E
 # server uses a stub library and never opens the dylib.
 jobs:
+  # The image of Playwright has WebKit and its system libraries in it. Its tag
+  # must be the exact @playwright/test version in package.json, or the
+  # browser does not match the test runner.
   check:
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
       - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.5.0
+      # The image has Node and no unzip, which setup-bun needs.
+      - run: npm install --global bun@1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run format:check
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
-      - run: bunx playwright install --with-deps webkit
       - run: bun run e2e
       - if: failure()
         uses: actions/upload-artifact@v5

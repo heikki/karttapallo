@@ -177,13 +177,18 @@ describe('hasFullDiskAccess', () => {
     expect(hasFullDiskAccess([join(tmp, 'gone.db'), probe])).toBe(true);
   });
 
-  test('denied when a probe exists but the read fails', () => {
-    const probe = join(tmp, 'locked.db');
-    writeFileSync(probe, '');
-    chmodSync(probe, 0o000);
+  // Root reads a file whatever its mode, so the read never fails as root.
+  // The Linux CI container runs as root; the macOS job still runs this.
+  test.skipIf(process.getuid?.() === 0)(
+    'denied when a probe exists but the read fails',
+    () => {
+      const probe = join(tmp, 'locked.db');
+      writeFileSync(probe, '');
+      chmodSync(probe, 0o000);
 
-    expect(hasFullDiskAccess([probe])).toBe(false);
-  });
+      expect(hasFullDiskAccess([probe])).toBe(false);
+    }
+  );
 
   // macOS 27 deleted the per-user TCC store the probe used to read, so every
   // launch reported "denied" however the grant stood. Absent probes must not
