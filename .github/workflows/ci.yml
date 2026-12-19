@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The image has Node and no unzip, which setup-bun needs.
       - run: npm install --global bun@1.5.0
       - run: bun install --frozen-lockfile
@@ -28,7 +28,7 @@ jobs:
       - run: bun run test
       - run: bun run e2e
       - if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: tests/output/results
@@ -38,7 +38,7 @@ jobs:
   native:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
