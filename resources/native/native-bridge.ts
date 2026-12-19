@@ -40,33 +40,45 @@ function toCString(s: string): Uint8Array {
   return new TextEncoder().encode(`${s}\0`);
 }
 
-const lib = dlopen(findDylib(), {
-  convertToJpeg: {
-    args: [FFIType.ptr, FFIType.ptr, FFIType.float],
-    returns: FFIType.i32
-  },
-  resizeToJpeg: {
-    args: [FFIType.ptr, FFIType.ptr, FFIType.i32, FFIType.float],
-    returns: FFIType.i32
-  },
-  extractVideoFrame: {
-    args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
-    returns: FFIType.i32
-  },
-  runAppleScript: {
-    args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
-    returns: FFIType.i32
-  },
-  resolveActiveLibraryPath: {
-    args: [FFIType.ptr, FFIType.i32, FFIType.ptr, FFIType.i32],
-    returns: FFIType.i32
-  }
-});
+// Opened on the first call, not on import. A server that never calls the
+// bridge, such as the E2E server with its stub library, then starts on any
+// system, also without the dylib.
+function open() {
+  return dlopen(findDylib(), {
+    convertToJpeg: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.float],
+      returns: FFIType.i32
+    },
+    resizeToJpeg: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.i32, FFIType.float],
+      returns: FFIType.i32
+    },
+    extractVideoFrame: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
+      returns: FFIType.i32
+    },
+    runAppleScript: {
+      args: [FFIType.ptr, FFIType.ptr, FFIType.i32],
+      returns: FFIType.i32
+    },
+    resolveActiveLibraryPath: {
+      args: [FFIType.ptr, FFIType.i32, FFIType.ptr, FFIType.i32],
+      returns: FFIType.i32
+    }
+  });
+}
+
+let opened: ReturnType<typeof open> | undefined;
+
+function lib() {
+  opened ??= open();
+  return opened;
+}
 
 export function convertToJpeg(input: string, output: string, quality = 0.9) {
   const inBuf = toCString(input);
   const outBuf = toCString(output);
-  return lib.symbols.convertToJpeg(ptr(inBuf), ptr(outBuf), quality) === 0;
+  return lib().symbols.convertToJpeg(ptr(inBuf), ptr(outBuf), quality) === 0;
 }
 
 export function resizeToJpeg(
@@ -78,7 +90,7 @@ export function resizeToJpeg(
   const inBuf = toCString(input);
   const outBuf = toCString(output);
   return (
-    lib.symbols.resizeToJpeg(ptr(inBuf), ptr(outBuf), maxDim, quality) === 0
+    lib().symbols.resizeToJpeg(ptr(inBuf), ptr(outBuf), maxDim, quality) === 0
   );
 }
 
@@ -87,7 +99,7 @@ const ERR_BUF_LEN = 1024;
 export function runAppleScript(script: string) {
   const scriptBuf = toCString(script);
   const errBuf = new Uint8Array(ERR_BUF_LEN);
-  const rc = lib.symbols.runAppleScript(
+  const rc = lib().symbols.runAppleScript(
     ptr(scriptBuf),
     ptr(errBuf),
     ERR_BUF_LEN
@@ -121,7 +133,7 @@ const PATH_BUF_LEN = 4096;
 export function resolveActiveLibraryPath(): ActiveLibraryResult {
   const outBuf = new Uint8Array(PATH_BUF_LEN);
   const errBuf = new Uint8Array(ERR_BUF_LEN);
-  const rc = lib.symbols.resolveActiveLibraryPath(
+  const rc = lib().symbols.resolveActiveLibraryPath(
     ptr(outBuf),
     PATH_BUF_LEN,
     ptr(errBuf),
@@ -150,5 +162,5 @@ export function extractVideoFrame(
 ) {
   const inBuf = toCString(videoPath);
   const outBuf = toCString(output);
-  return lib.symbols.extractVideoFrame(ptr(inBuf), ptr(outBuf), maxDim) === 0;
+  return lib().symbols.extractVideoFrame(ptr(inBuf), ptr(outBuf), maxDim) === 0;
 }

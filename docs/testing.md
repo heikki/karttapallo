@@ -38,7 +38,7 @@ Seed: `src/client/components/info-panel/index.test.ts`.
 
 ### Tier 4 — native smoke (`bun:test`, gated)
 
-Loads `libkarttapallo.dylib` via `bun:ffi` and runs non-mutating AppleScript (`return 1`). Also probes `resizeToJpeg` against a missing input to confirm the error path returns cleanly. Skipped automatically off macOS so CI on other platforms passes. Requires `bun run build:native` first so the dylib exists.
+Loads `libkarttapallo.dylib` via `bun:ffi` and runs non-mutating AppleScript (`return 1`). Also probes `resizeToJpeg` against a missing input to confirm the error path returns cleanly. Skipped automatically off macOS. CI runs the other tiers on Linux and this one in its own macOS job. Requires `bun run build:native` first so the dylib exists.
 
 Seed: `resources/native/native-bridge.test.ts`.
 

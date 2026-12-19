@@ -8,8 +8,32 @@ on:
 permissions:
   contents: read
 
+# The jobs run at the same time. Only the native bridge needs macOS: the E2E
+# server uses a stub library and never opens the dylib.
 jobs:
   check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bunx playwright install --with-deps webkit
+      - run: bun run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-results
+          path: tests/output/results
+          retention-days: 7
+
+  # Builds the dylib, so the native smoke test runs instead of skipping.
+  native:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,15 +42,4 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run build:native
-      - run: bun run format:check
-      - run: bun run lint
-      - run: bun run typecheck
       - run: bun run test
-      - run: bun run e2e:install
-      - run: bun run e2e
-      - if: failure()
-        uses: actions/upload-artifact@v5
-        with:
-          name: playwright-results
-          path: tests/output/results
-          retention-days: 7

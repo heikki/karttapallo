@@ -5,10 +5,10 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   outputDir: 'tests/output/results',
   // Each worker starts its own tests/server.ts (see tests/specs/_fixtures.ts),
-  // so specs that write server state do not race. The macOS runner has three
+  // so specs that write server state do not race. The Linux runner has four
   // cores; locally Playwright picks half of the machine's.
   fullyParallel: true,
-  workers: process.env.CI === undefined ? undefined : 3,
+  workers: process.env.CI === undefined ? undefined : 4,
   forbidOnly: process.env.CI !== undefined,
   // The runner's speed swings about 2x between a good run and a bad one, and
   // on a slow one the specs that sit near 2s land past the 5s default — which
