@@ -15,7 +15,7 @@
     "reset:install": "bash scripts/reset-install.sh",
     "postinstall": "electrobun sync",
     "typecheck": "bun check",
-    "lint": "eslint .",
+    "lint": "bun lint",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
     "test": "bun test --parallel",
