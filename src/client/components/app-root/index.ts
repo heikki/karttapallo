@@ -41,7 +41,6 @@ export class AppRoot extends LitElement {
     window.__debugLog = debugLog;
     window.__showDebug = () => {
       const text = debugLog.slice(-20).join('\n');
-      // eslint-disable-next-line no-alert -- debug-only function, not shown in UI
       alert(text === '' ? '(no errors logged)' : text);
     };
 

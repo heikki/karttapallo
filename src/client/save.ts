@@ -11,7 +11,6 @@ function notifyUser(msg: string) {
   window.__debugLog?.push(
     `${new Date().toISOString().slice(11, 19)} SAVE: ${msg}`
   );
-  // eslint-disable-next-line no-alert -- user needs feedback on save failure
   alert(msg);
 }
 

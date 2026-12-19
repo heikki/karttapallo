@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/no-unnecessary-type-parameters -- this file is the one trusted boundary of the server */
+/* eslint-disable @typescript-eslint/no-unsafe-type-assertion -- this file is the one trusted boundary of the server */
 
 // The app writes its own state files, and only its own window can send
 // requests (see window-only.ts). So the type of that JSON is the contract

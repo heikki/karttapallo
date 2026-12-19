@@ -59,7 +59,7 @@ async function listening(child: ChildProcess) {
 
 export const test = base.extend<{ dataDir: string }, { server: E2EServer }>({
   server: [
-    // eslint-disable-next-line no-empty-pattern -- Playwright reads the fixture's dependencies from this pattern, so it must be one
+    // Playwright reads the fixture's dependencies from this pattern, so it must be one.
     async ({}, use, workerInfo) => {
       const port = basePort + workerInfo.parallelIndex;
       const dataDir = `tests/output/data-${workerInfo.parallelIndex}`;

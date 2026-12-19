@@ -42,7 +42,6 @@ if (existsSync(join(bundledGeoTz, 'timezones.geojson.geo.dat'))) {
 // Use geo-tz/all (comprehensive dataset) so Iceland returns Atlantic/Reykjavik
 // instead of Africa/Abidjan (the default "alike since 1970" dataset merges
 // timezones with identical rules and picks the highest-population one).
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS interop
 const geoTzAll: unknown = require('geo-tz/all');
 const { find: geoTzFind } = trusted<typeof GeoTz>(geoTzAll);
 

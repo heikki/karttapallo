@@ -544,7 +544,7 @@ type SetFn = (key: string, val: unknown) => void;
 
 function metaSet(result: Record<string, unknown>, key: string, val: unknown) {
   if (val !== null && val !== undefined && val !== '' && val !== -180.0) {
-    result[key] = val; // eslint-disable-line no-param-reassign -- intentional accumulator mutation
+    result[key] = val;
   }
 }
 
