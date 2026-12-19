@@ -12,7 +12,9 @@ ignorePatterns = [
   "**/dist/**",
   "**/node_modules/**",
   "**/build/**",
-  "**/.hutch/**"
+  "**/.hutch/**",
+  # Claude Code worktrees: copies of the source with no node_modules.
+  "**/.claude/**"
 ]
 typeAware = true
 # Bun turns on some of its default rules as warnings. A warning fails too.
