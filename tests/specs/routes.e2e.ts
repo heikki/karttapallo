@@ -16,8 +16,7 @@ import {
 //
 // Album data lives inside the library bundle under the album's UUID, so this
 // must track both the `bundleDir` and the stub roster in `tests/server.ts`.
-test.beforeEach(() => {
-  const dataDir = process.env.E2E_DATA_DIR ?? 'tests/output/data';
+test.beforeEach(({ dataDir }) => {
   const tampere = 'E2E00001-0000-4000-8000-000000000001';
   rmSync(
     `${dataDir}/library.photoslibrary/karttapallo/albums/${tampere}/_route.json`,
