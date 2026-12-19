@@ -292,7 +292,8 @@ test('Copy selected text out of the info panel', async ({ page }) => {
       store.__copied = e.clipboardData?.getData('text/plain') ?? '';
     });
   });
-  await page.keyboard.press('Meta+c');
+  // The system's copy shortcut: Cmd+C on macOS, Ctrl+C on Linux.
+  await page.keyboard.press('ControlOrMeta+c');
   await page.waitForFunction(
     () => (window as unknown as { __copied?: string | null }).__copied !== null
   );
