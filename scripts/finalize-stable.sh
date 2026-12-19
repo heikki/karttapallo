@@ -15,9 +15,7 @@
 # bundle on first launch. Patching only the outer Contents/Info.plist is
 # useless — extraction overwrites it with the stale payload copy (this is
 # exactly the bug that made the prompt never appear). So we patch the payload's
-# Info.plist too, re-sign that inner bundle, and repack the tarball. The tarball
-# is created by Electrobun with a plain `tar -cf` of `Karttapallo.app`, so we
-# repack the same way.
+# Info.plist too, re-sign that inner bundle, and repack the tarball.
 #
 # It also tells the self-extractor to dismiss its own "Installation complete"
 # panel. That panel is modeless and the extractor launches the app before the
@@ -73,9 +71,13 @@ set_usage_key "$WORK/Karttapallo.app/Contents/Info.plist"
 codesign --force --sign "$IDENTITY" --entitlements "$ENT" --options runtime \
   "$WORK/Karttapallo.app"
 
-# 2. Repack exactly as Electrobun does (`tar -cf` of Karttapallo.app), recompress
-#    to the same filename so metadata.json's hash reference still resolves.
-tar -cf "$WORK/payload.tar" -C "$WORK" Karttapallo.app
+# 2. Repack as Electrobun does (a tar of Karttapallo.app), recompress to the
+#    same filename so metadata.json's hash reference still resolves. Plain
+#    ustar with no extended attributes: macOS tar otherwise writes a pax header
+#    per file for com.apple.provenance, and Electrobun 2.0.8's extractor fails
+#    on those with nothing but "The application could not be installed".
+COPYFILE_DISABLE=1 tar --format ustar --no-xattrs --no-acls --no-mac-metadata \
+  -cf "$WORK/payload.tar" -C "$WORK" Karttapallo.app
 zstd -q -f -o "$TAR" "$WORK/payload.tar"
 
 # 3. Patch the OUTER (self-extractor stub) Info.plist too, then re-seal the outer
