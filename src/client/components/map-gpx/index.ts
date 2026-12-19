@@ -144,12 +144,12 @@ export class MapGpx extends MapFeatureElement {
         .map((f) => f.name);
       const color = TRACK_COLORS[this.nextColorIndex++ % TRACK_COLORS.length]!;
       await Promise.all(
-        gpxFiles.map((name) =>
-          this.loadGpxFile(
+        gpxFiles.map(async (name) => {
+          await this.loadGpxFile(
             { album, filename: name, color },
             { tracks, waypoints }
-          )
-        )
+          );
+        })
       );
     }
 

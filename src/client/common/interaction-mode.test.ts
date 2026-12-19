@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
-import { current, defineMode, enter, exit, toggle } from './interaction-mode';
+import {
+  current,
+  defineMode,
+  enter,
+  exit,
+  type Mode,
+  toggle
+} from './interaction-mode';
+import { trusted } from './trusted';
 
 async function flush() {
   await Promise.resolve();
@@ -123,7 +131,7 @@ describe('interaction-mode', () => {
     // Synthetic mode name: bun:test shares module state across files, and
     // sibling unit tests pre-register all three real modes, defeating the
     // "def missing at enter time" precondition.
-    const fakeMode = 'fake-test-mode' as 'measure';
+    const fakeMode = trusted<Mode>('fake-test-mode');
     const fake = newSpies();
     enter(fakeMode);
     await flush();

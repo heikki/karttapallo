@@ -8,6 +8,7 @@ import * as data from '@/common/data';
 import * as edits from '@/common/edits';
 import * as interactionMode from '@/common/interaction-mode';
 import { effect } from '@/common/signals';
+import { numberProp } from '@/common/utils';
 import { setLayersVisibility } from '@/components/map-view/api';
 
 import * as route from '../route';
@@ -189,7 +190,8 @@ function firstClickableHit(
   const cur = route.current.get();
   if (cur === null) return null;
   for (const f of features) {
-    const idx = f.properties.segIndex as number;
+    const idx = numberProp(f.properties, 'segIndex');
+    if (idx === undefined) continue;
     if (cur.data.segments[idx]?.method !== 'none') return idx;
   }
   return null;
@@ -209,7 +211,8 @@ function onMapClick(e: MapMouseEvent) {
     layers: ['route-edit-points-layer']
   });
   if (pointFeatures.length > 0) {
-    const idx = pointFeatures[0]!.properties.index as number;
+    const idx = numberProp(pointFeatures[0]!.properties, 'index');
+    if (idx === undefined) return;
     if (cur.data.points[idx]?.type === 'waypoint') removeWaypointAt(idx);
     return;
   }
@@ -238,8 +241,10 @@ function onRightClick(e: MapMouseEvent) {
     layers: ['route-edit-hit-layer']
   });
   if (hitFeatures.length > 0) {
-    const segIdx = hitFeatures[0]!.properties.segIndex as number;
-    showSegmentPopup(segIdx, e.lngLat.lng, e.lngLat.lat);
+    const segIdx = numberProp(hitFeatures[0]!.properties, 'segIndex');
+    if (segIdx !== undefined) {
+      showSegmentPopup(segIdx, e.lngLat.lng, e.lngLat.lat);
+    }
   }
 }
 
@@ -304,8 +309,8 @@ function onPointMouseDown(e: MapLayerMouseEvent) {
   if (route.current.get() === null) return;
   const feature = e.features?.[0];
   if (feature === undefined) return;
-  const idx = feature.properties.index as number;
-  startDrag(idx, e);
+  const idx = numberProp(feature.properties, 'index');
+  if (idx !== undefined) startDrag(idx, e);
 }
 
 function onSegmentMouseDown(e: MapLayerMouseEvent) {
@@ -437,8 +442,8 @@ function onPointEnter(e: MapLayerMouseEvent) {
   if (map === null || interaction === null || interaction.kind === 'dragging') {
     return;
   }
-  const id = e.features?.[0]?.id as number | undefined;
-  if (id === undefined) return;
+  const id = e.features?.[0]?.id;
+  if (typeof id !== 'number') return;
   transition({ kind: 'hoveringPoint', pointId: id });
 }
 

@@ -26,7 +26,7 @@ export const gpsColorExpression = [
   'inferred',
   GPS_COLORS.inferred,
   GPS_COLORS.none
-] as unknown as string;
+] satisfies ExpressionSpecification;
 
 /**
  * A paint value that scales with zoom: the given values at zooms 2, 8 and 14,
@@ -180,4 +180,16 @@ export function parseUserDatetime(input: string, original: Date): Date | null {
   if (tm !== undefined && !isRealTime(tm)) return null;
   const [hr = 0, mi = 0, sc = 0] = timeParts(tm, original);
   return new Date(year, month - 1, day, hr, mi, sc);
+}
+
+/**
+ * A number property of a map feature. MapLibre gives the properties as any,
+ * so the function checks the type.
+ */
+export function numberProp(
+  properties: Record<string, unknown> | null | undefined,
+  key: string
+): number | undefined {
+  const value = properties?.[key];
+  return typeof value === 'number' ? value : undefined;
 }

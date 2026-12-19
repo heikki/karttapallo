@@ -286,20 +286,15 @@ test('Copy selected text out of the info panel', async ({ page }) => {
   // Record what lands on the clipboard. WebKit dispatches `copy` with an empty
   // payload for shadow-DOM selections, so this asserts the modal filled it in.
   await page.evaluate(() => {
-    const store = window as unknown as { __copied?: string | null };
-    store.__copied = null;
+    window.__copied = null;
     document.addEventListener('copy', (e: ClipboardEvent) => {
-      store.__copied = e.clipboardData?.getData('text/plain') ?? '';
+      window.__copied = e.clipboardData?.getData('text/plain') ?? '';
     });
   });
   // The system's copy shortcut: Cmd+C on macOS, Ctrl+C on Linux.
   await page.keyboard.press('ControlOrMeta+c');
-  await page.waitForFunction(
-    () => (window as unknown as { __copied?: string | null }).__copied !== null
-  );
-  const copied = await page.evaluate(
-    () => (window as unknown as { __copied?: string | null }).__copied
-  );
+  await page.waitForFunction(() => window.__copied !== null);
+  const copied = await page.evaluate(() => window.__copied);
   expect(copied).toContain('4032x3024');
 });
 

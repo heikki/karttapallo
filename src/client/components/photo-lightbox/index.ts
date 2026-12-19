@@ -108,15 +108,10 @@ export class PhotoLightbox extends SignalWatcher(LitElement) {
     this._gestureStartScale = this._scale;
   };
 
-  private readonly _onGestureChange = (e: Event) => {
+  private readonly _onGestureChange = (e: GestureEvent) => {
     if (!this.active) return;
     e.preventDefault();
-    const ge = e as Event & {
-      scale: number;
-      clientX: number;
-      clientY: number;
-    };
-    this._zoomAt(ge.clientX, ge.clientY, this._gestureStartScale * ge.scale);
+    this._zoomAt(e.clientX, e.clientY, this._gestureStartScale * e.scale);
   };
 
   private readonly _onGestureEnd = (e: Event) => {
@@ -259,7 +254,9 @@ export class PhotoLightbox extends SignalWatcher(LitElement) {
                   this._onVideoMouseMove();
                 }}
                 @volumechange=${(e: Event) => {
-                  this._videoMuted = (e.target as HTMLVideoElement).muted;
+                  if (e.target instanceof HTMLVideoElement) {
+                    this._videoMuted = e.target.muted;
+                  }
                 }}
                 .muted=${this._videoMuted}
               ></video>`

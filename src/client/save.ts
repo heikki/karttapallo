@@ -1,5 +1,6 @@
 import * as data from '@/common/data';
 import * as edits from '@/common/edits';
+import { trusted } from '@/common/trusted';
 
 /**
  * Surface a message both as an alert and in the Shift+D debug log. WKWebView
@@ -7,8 +8,9 @@ import * as edits from '@/common/edits';
  * the debug log too means save failures are visible even if it doesn't.
  */
 function notifyUser(msg: string) {
-  const log = (window as unknown as { __debugLog?: string[] }).__debugLog;
-  log?.push(`${new Date().toISOString().slice(11, 19)} SAVE: ${msg}`);
+  window.__debugLog?.push(
+    `${new Date().toISOString().slice(11, 19)} SAVE: ${msg}`
+  );
   // eslint-disable-next-line no-alert -- user needs feedback on save failure
   alert(msg);
 }
@@ -30,10 +32,10 @@ export async function saveEdits() {
       const text = await response.text();
       throw new Error(text);
     }
-    const body = (await response.json()) as {
+    const body = trusted<{
       ok: boolean;
       failures?: Array<{ uuid: string; error?: string }>;
-    };
+    }>(await response.json());
     await data.loadPhotos();
     edits.clear();
     if (body.failures !== undefined && body.failures.length > 0) {

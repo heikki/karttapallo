@@ -135,7 +135,7 @@ function installListeners(map: MapGL, api: MapApi) {
   map.on('error', (e) => {
     console.error(
       '[MapGL] error:',
-      (e.error as Error | undefined)?.message ?? e
+      e.error instanceof Error ? e.error.message : e
     );
   });
 
@@ -209,8 +209,7 @@ function installDebugDiagnostics(map: MapGL) {
     if (e.key === 'D' && e.shiftKey && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       const sinceRender = Math.round(performance.now() - lastRenderTs);
-      const debugLog = (window as unknown as Record<string, string[]>)
-        .__debugLog;
+      const debugLog = window.__debugLog;
       const errors = debugLog?.slice(-5).join('\n') ?? '';
       const info = `Frames: ${renderFrames} | Last render: ${sinceRender}ms ago | Tiles loaded: ${String(map.areTilesLoaded())}`;
       showMapError(errors === '' ? info : `${info}\n${errors}`);

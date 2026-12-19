@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import * as edits from '@/common/edits';
+import { fakeFetch } from '@/common/fake-fetch';
 import type { Photo } from '@/common/types';
 
 import { PhotoPopup } from './index';
@@ -65,13 +66,13 @@ async function submitDate(el: PhotoPopup, value: string) {
 }
 
 describe('<photo-popup>', () => {
-  const fetchMock = mock(() => Promise.resolve(new Response('{}')));
+  const fetchMock = mock(async () => await Promise.resolve(new Response('{}')));
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     edits.clear();
     fetchMock.mockClear();
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    fakeFetch(fetchMock);
   });
 
   afterEach(() => {

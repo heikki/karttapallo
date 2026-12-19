@@ -67,7 +67,7 @@ export class SearchField extends SignalWatcher(LitElement) {
   }
 
   private _onInput(e: Event) {
-    this._query = (e.target as HTMLInputElement).value;
+    if (e.target instanceof HTMLInputElement) this._query = e.target.value;
     this._highlighted = 0;
   }
 

@@ -20,19 +20,18 @@ test('Open in Apple Maps and Google Maps', async ({ page }) => {
   // Override window.open after load so we don't race the page setting it,
   // and so we know the page (and therefore <map-view>'s _map) is ready.
   await page.evaluate(() => {
-    (window as unknown as { __opened: string[] }).__opened = [];
-    window.open = ((url: string | URL) => {
-      (window as unknown as { __opened: string[] }).__opened.push(String(url));
+    const opened: string[] = [];
+    window.__opened = opened;
+    window.open = (url) => {
+      opened.push(String(url));
       return null;
-    }) as typeof window.open;
+    };
   });
 
   await page.getByRole('button', { name: 'Apple Maps' }).click();
   await page.getByRole('button', { name: 'Google Maps' }).click();
 
-  let opened = await page.evaluate(
-    () => (window as unknown as { __opened: string[] }).__opened
-  );
+  let opened = await page.evaluate(() => window.__opened ?? []);
   expect(opened).toHaveLength(2);
   expect(opened[0]).toMatch(/^maps:\/\/\?ll=[\d.-]+,[\d.-]+&z=\d+&t=k$/);
   expect(opened[1]).toMatch(
@@ -45,19 +44,18 @@ test('Open in Apple Maps and Google Maps', async ({ page }) => {
   await expect(page.locator('photo-popup')).toBeVisible();
   // Re-install the stub: navigation reset the window.open override.
   await page.evaluate(() => {
-    (window as unknown as { __opened: string[] }).__opened = [];
-    window.open = ((url: string | URL) => {
-      (window as unknown as { __opened: string[] }).__opened.push(String(url));
+    const opened: string[] = [];
+    window.__opened = opened;
+    window.open = (url) => {
+      opened.push(String(url));
       return null;
-    }) as typeof window.open;
+    };
   });
 
   await page.getByRole('button', { name: 'Apple Maps' }).click();
   await page.getByRole('button', { name: 'Google Maps' }).click();
 
-  opened = await page.evaluate(
-    () => (window as unknown as { __opened: string[] }).__opened
-  );
+  opened = await page.evaluate(() => window.__opened ?? []);
   expect(opened).toHaveLength(2);
   expect(opened[0]).toContain('ll=60.17,24.94');
   expect(opened[0]).toContain('q=60.17,24.94');

@@ -1,6 +1,7 @@
 import { signal } from '@lit-labs/signals';
 
 import { effect } from './signals';
+import { trusted } from './trusted';
 
 /**
  * Whether the Info panel is showing. Lives out here rather than staying the
@@ -47,7 +48,7 @@ export async function openHelpOnFirstRun() {
   try {
     const res = await fetch('/api/first-run', { method: 'POST' });
     if (!res.ok) return;
-    const { firstRun } = (await res.json()) as { firstRun: boolean };
+    const { firstRun } = trusted<{ firstRun: boolean }>(await res.json());
     if (firstRun) helpPanelOpen.set(true);
   } catch {
     // Offline or mid-reload: a panel that fails to volunteer itself is still

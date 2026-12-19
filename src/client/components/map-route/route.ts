@@ -2,6 +2,7 @@ import { type Signal, signal } from '@lit-labs/signals';
 
 import { albumUrl } from '@/common/album-files';
 import { HAS_ROUTING } from '@/common/features';
+import { trusted } from '@/common/trusted';
 import type { Photo } from '@/common/types';
 
 import * as routeData from './data';
@@ -23,9 +24,9 @@ async function fetchRouteGeometry(
       body: JSON.stringify({ coordinates: [start, end], profile })
     });
     if (!resp.ok) return { ok: false };
-    const data = (await resp.json()) as {
+    const data = trusted<{
       geometry: { coordinates: Array<[number, number]> };
-    };
+    }>(await resp.json());
     return { ok: true, coords: data.geometry.coordinates };
   } catch {
     return { ok: false };
@@ -69,7 +70,7 @@ export async function loadFromServer(
     const resp = await fetch(albumUrl(album, 'route'));
     if (resp.status === 404) return routeData.buildDefault(albumPhotos);
     if (!resp.ok) return null;
-    return (await resp.json()) as RouteData;
+    return trusted<RouteData>(await resp.json());
   } catch {
     return null;
   }

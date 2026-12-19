@@ -7,27 +7,25 @@ interface GeoJSONLike {
 
 interface MapLike {
   getSource: (id: string) => GeoJSONLike | undefined;
-  getLayoutProperty: (layerId: string, prop: string) => string | undefined;
+  getLayoutProperty: (layerId: string, prop: 'visibility') => unknown;
   getCenter: () => { lat: number; lng: number };
   project: (lngLat: [number, number]) => { x: number; y: number };
   isMoving: () => boolean;
 }
 
-type MapViewElement = HTMLElement & { _map?: MapLike };
-
 /** Count the features currently in a MapLibre GeoJSON source. */
 export async function sourceFeatureCount(page: Page, sourceId: string) {
   return await page.evaluate((id) => {
-    const view = document.querySelector('map-view') as MapViewElement | null;
-    return view?._map?.getSource(id)?.serialize().data?.features?.length ?? 0;
+    const map: MapLike | undefined = document.querySelector('map-view')?.map;
+    return map?.getSource(id)?.serialize().data?.features?.length ?? 0;
   }, sourceId);
 }
 
 /** Current map centre, for asserting the camera actually moved. */
 export async function mapCenter(page: Page) {
   return await page.evaluate(() => {
-    const view = document.querySelector('map-view') as MapViewElement | null;
-    const c = view?._map?.getCenter();
+    const map: MapLike | undefined = document.querySelector('map-view')?.map;
+    const c = map?.getCenter();
     return c === undefined ? null : { lat: c.lat, lon: c.lng };
   });
 }
@@ -35,8 +33,8 @@ export async function mapCenter(page: Page) {
 /** Read a layer's `visibility` layout property; defaults to 'visible'. */
 export async function layerVisibility(page: Page, layerId: string) {
   return await page.evaluate((id) => {
-    const view = document.querySelector('map-view') as MapViewElement | null;
-    return view?._map?.getLayoutProperty(id, 'visibility') ?? 'visible';
+    const map: MapLike | undefined = document.querySelector('map-view')?.map;
+    return map?.getLayoutProperty(id, 'visibility') ?? 'visible';
   }, layerId);
 }
 
@@ -57,8 +55,8 @@ export async function layerVisibility(page: Page, layerId: string) {
 export async function cameraSettled(page: Page) {
   async function moving() {
     return await page.evaluate(() => {
-      const view = document.querySelector('map-view') as MapViewElement | null;
-      return view?._map?.isMoving() ?? true;
+      const map: MapLike | undefined = document.querySelector('map-view')?.map;
+      return map?.isMoving() ?? true;
     });
   }
 
@@ -92,8 +90,8 @@ export async function screenPoint(page: Page, lon: number, lat: number) {
   if (box === null) throw new Error('canvas not laid out');
   const point = await page.evaluate(
     (lngLat) => {
-      const view = document.querySelector('map-view') as MapViewElement | null;
-      const p = view?._map?.project(lngLat);
+      const map: MapLike | undefined = document.querySelector('map-view')?.map;
+      const p = map?.project(lngLat);
       return p === undefined ? null : { x: p.x, y: p.y };
     },
     [lon, lat] as [number, number]

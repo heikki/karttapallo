@@ -80,15 +80,26 @@ export function createOrsClient(
         status: resp.status
       });
     }
-    const data = (await resp.json()) as {
-      features?: Array<{ geometry: unknown }>;
-    };
-    const feature = data.features?.[0];
-    if (feature === undefined) {
+    const geometry = firstGeometry(await resp.json());
+    if (geometry === undefined) {
       return new Response('No route found', { status: 404 });
     }
-    return Response.json({ geometry: feature.geometry });
+    return Response.json({ geometry });
   }
 
   return { route };
+}
+
+/** The geometry of the first feature in a response of ORS. */
+function firstGeometry(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('features' in data)) {
+    return undefined;
+  }
+  const { features } = data;
+  if (!Array.isArray(features)) return undefined;
+  const first: unknown = features[0];
+  if (typeof first !== 'object' || first === null || !('geometry' in first)) {
+    return undefined;
+  }
+  return first.geometry;
 }

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import * as data from '@/common/data';
+import { fakeFetch } from '@/common/fake-fetch';
 import selection from '@/common/selection';
 import type { Photo } from '@/common/types';
 
@@ -19,6 +20,10 @@ function jsonResponse(data: Record<string, unknown>): Response {
   return new Response(JSON.stringify(data), {
     headers: { 'content-type': 'application/json' }
   });
+}
+
+function setData(el: InfoPanel, record: Record<string, unknown>) {
+  Reflect.set(el, '_data', record);
 }
 
 async function mount(): Promise<InfoPanel> {
@@ -72,8 +77,7 @@ describe('<info-panel>', () => {
 
   test('renders metadata fields once data is populated', async () => {
     const el = await mount();
-    // Bypass fetch: poke the private state directly via index access.
-    (el as unknown as { _data: Record<string, unknown> })._data = sampleData;
+    setData(el, sampleData);
     el.requestUpdate();
     await el.updateComplete;
     const text = el.shadowRoot?.textContent ?? '';
@@ -88,12 +92,12 @@ describe('<info-panel>', () => {
 
   test('omits empty fields from the rendered table', async () => {
     const el = await mount();
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       filename: 'IMG_0002.HEIC',
       title: '',
       keywords: [],
       uuid: 'u2'
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
     const text = el.shadowRoot?.textContent ?? '';
@@ -105,12 +109,12 @@ describe('<info-panel>', () => {
 
   test('heads each group of rows with where the values come from', async () => {
     const el = await mount();
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       filename: 'IMG_0004.HEIC',
       camera: 'iPhone 15',
       latitude: 60.17,
       labels: ['Lintu']
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
     const headings = [
@@ -122,10 +126,10 @@ describe('<info-panel>', () => {
 
   test('shows markup in a value as text', async () => {
     const el = await mount();
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       filename: '<b>A & B</b>.HEIC',
       place: ['Café <i>Ursula</i>', 'Helsinki']
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
     const cells = [...(el.shadowRoot?.querySelectorAll('td') ?? [])];
@@ -138,10 +142,10 @@ describe('<info-panel>', () => {
 
   test('drops a section heading when the photo has none of its rows', async () => {
     const el = await mount();
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       filename: 'IMG_0005.HEIC',
       uuid: 'u5'
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
     const headings = [
@@ -174,9 +178,9 @@ describe('<info-panel>', () => {
       }
     ]);
     await Bun.sleep(0);
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       albums: ['Helsinki', 'Kemiö, Karuna']
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
 
@@ -207,12 +211,12 @@ describe('<info-panel>', () => {
   // between photos carrying different numbers of labels.
   test('keeps the unbounded Categories row last within its section', async () => {
     const el = await mount();
-    (el as unknown as { _data: Record<string, unknown> })._data = {
+    setData(el, {
       filename: 'IMG_0006.HEIC',
       camera: 'iPhone 15',
       labels: ['Lintu', 'Ulkoilma'],
       uuid: 'u6'
-    };
+    });
     el.requestUpdate();
     await el.updateComplete;
     const rows = [...(el.shadowRoot?.querySelectorAll('tr') ?? [])].map(
@@ -227,9 +231,7 @@ describe('<info-panel> search corpus rows', () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
-    globalThis.fetch = mock(() =>
-      Promise.resolve(jsonResponse({ filename: 'IMG_0003.HEIC' }))
-    ) as unknown as typeof fetch;
+    fakeFetch(() => jsonResponse({ filename: 'IMG_0003.HEIC' }));
   });
 
   afterEach(() => {
@@ -307,12 +309,12 @@ describe('<info-panel> photo navigation', () => {
 
   beforeEach(() => {
     fetched = [];
-    globalThis.fetch = mock((url: string) => {
+    fakeFetch(async (url) => {
       fetched.push(url);
-      return Promise.resolve(
+      return await Promise.resolve(
         jsonResponse({ ...sampleData, uuid: url.split('/').pop() ?? '' })
       );
-    }) as unknown as typeof fetch;
+    });
   });
 
   afterEach(() => {
@@ -350,11 +352,11 @@ describe('<info-panel> photo navigation', () => {
   test('the in-flight response of a photo navigated past is dropped', async () => {
     const el = await mount();
     const first = Promise.withResolvers<Response>();
-    globalThis.fetch = mock((url: string) =>
+    fakeFetch(async (url) =>
       url.endsWith('first-uuid')
-        ? first.promise
-        : Promise.resolve(jsonResponse({ filename: 'second.jpg' }))
-    ) as unknown as typeof fetch;
+        ? await first.promise
+        : await Promise.resolve(jsonResponse({ filename: 'second.jpg' }))
+    );
 
     el.load('first-uuid');
     refreshInfo('second-uuid');
@@ -415,7 +417,7 @@ describe('<info-panel> photo navigation', () => {
     el.load('first-uuid');
     const seen: string[] = [];
     function listener(e: Event) {
-      seen.push((e as KeyboardEvent).key);
+      if (e instanceof KeyboardEvent) seen.push(e.key);
     }
     document.addEventListener('keydown', listener);
 
@@ -489,7 +491,7 @@ describe('<info-panel> header drag', () => {
     await el.updateComplete;
     dragHeader(el, 30, 30);
 
-    (el as unknown as { _data: Record<string, unknown> })._data = sampleData;
+    setData(el, sampleData);
     el.requestUpdate();
     await el.updateComplete;
 
@@ -520,7 +522,7 @@ describe('<info-panel> copying text', () => {
   async function mountWithTable(): Promise<InfoPanel> {
     const el = await mount();
     el.active = true;
-    (el as unknown as { _data: Record<string, unknown> })._data = sampleData;
+    setData(el, sampleData);
     el.requestUpdate();
     await el.updateComplete;
     return el;

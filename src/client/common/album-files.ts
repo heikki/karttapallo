@@ -3,6 +3,8 @@
  * and its saved Photo Route. Every request names the album by title.
  */
 
+import { trusted } from './trusted';
+
 export interface AlbumFile {
   name: string;
   visible: boolean;
@@ -19,7 +21,7 @@ export function albumUrl(album: string, ...parts: string[]) {
 export async function listFiles(album: string): Promise<AlbumFile[]> {
   try {
     const res = await fetch(albumUrl(album, 'files'));
-    return res.ok ? ((await res.json()) as AlbumFile[]) : [];
+    return res.ok ? trusted<AlbumFile[]>(await res.json()) : [];
   } catch {
     return [];
   }
@@ -48,8 +50,12 @@ async function send(url: string, init: RequestInit, what: string) {
   }
 }
 
-export function setFileVisible(album: string, name: string, visible: boolean) {
-  return send(
+export async function setFileVisible(
+  album: string,
+  name: string,
+  visible: boolean
+) {
+  return await send(
     albumUrl(album, 'files', name, 'visibility'),
     {
       method: 'PUT',
@@ -60,12 +66,20 @@ export function setFileVisible(album: string, name: string, visible: boolean) {
   );
 }
 
-export function deleteFile(album: string, name: string) {
-  return send(albumUrl(album, 'files', name), { method: 'DELETE' }, 'Delete');
+export async function deleteFile(album: string, name: string) {
+  return await send(
+    albumUrl(album, 'files', name),
+    { method: 'DELETE' },
+    'Delete'
+  );
 }
 
-export function uploadFiles(album: string, files: FileList) {
+export async function uploadFiles(album: string, files: FileList) {
   const body = new FormData();
   for (const file of files) body.append('file', file);
-  return send(albumUrl(album, 'upload'), { method: 'POST', body }, 'Upload');
+  return await send(
+    albumUrl(album, 'upload'),
+    { method: 'POST', body },
+    'Upload'
+  );
 }

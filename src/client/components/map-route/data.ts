@@ -11,8 +11,16 @@ export interface RoutePoint {
   lat: number;
 }
 
-export type SegMethod =
-  'straight' | 'driving' | 'walking' | 'hiking' | 'cycling' | 'none';
+export const SEG_METHODS = [
+  'straight',
+  'driving',
+  'walking',
+  'hiking',
+  'cycling',
+  'none'
+] as const;
+
+export type SegMethod = (typeof SEG_METHODS)[number];
 
 export interface RouteSegment {
   method: SegMethod;

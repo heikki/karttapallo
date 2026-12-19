@@ -38,8 +38,8 @@ export class AppRoot extends LitElement {
     window.addEventListener('unhandledrejection', (e) => {
       debugPush(`REJECT: ${e.reason}`);
     });
-    (window as unknown as Record<string, unknown>).__debugLog = debugLog;
-    (window as unknown as Record<string, unknown>).__showDebug = () => {
+    window.__debugLog = debugLog;
+    window.__showDebug = () => {
       const text = debugLog.slice(-20).join('\n');
       // eslint-disable-next-line no-alert -- debug-only function, not shown in UI
       alert(text === '' ? '(no errors logged)' : text);

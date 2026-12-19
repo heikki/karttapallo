@@ -117,7 +117,9 @@ export function hasFullDiskAccess(probes: readonly string[] = FDA_PROBES) {
       closeSync(openSync(probe, 'r'));
       return true;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') denied = true;
+      const code =
+        error instanceof Error && 'code' in error ? error.code : undefined;
+      if (code !== 'ENOENT') denied = true;
     }
   }
   return !denied;

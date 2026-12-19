@@ -13,11 +13,14 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import type * as GeoTz from 'geo-tz';
+
 import {
   exifDatePattern,
   exifFromLocalEpoch,
   secondsToTzOffset
 } from './date-utils';
+import { trusted } from './trusted';
 
 // geo-tz finds its 28 MB boundary file relative to its own source, which the
 // bundler turns into the absolute path of node_modules on the machine that
@@ -39,8 +42,9 @@ if (existsSync(join(bundledGeoTz, 'timezones.geojson.geo.dat'))) {
 // Use geo-tz/all (comprehensive dataset) so Iceland returns Atlantic/Reykjavik
 // instead of Africa/Abidjan (the default "alike since 1970" dataset merges
 // timezones with identical rules and picks the highest-population one).
-// eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports -- CJS interop
-const { find: geoTzFind } = require('geo-tz/all') as typeof import('geo-tz');
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS interop
+const geoTzAll: unknown = require('geo-tz/all');
+const { find: geoTzFind } = trusted<typeof GeoTz>(geoTzAll);
 
 /** Get IANA timezone name from coordinates. Returns e.g. "Europe/Helsinki". */
 export function tzNameFromCoords(lat: number, lon: number): string | null {

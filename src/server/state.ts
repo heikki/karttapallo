@@ -13,6 +13,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { trusted } from './trusted';
+
 const STATE_FILE = 'state.json';
 
 type SettingsMap = Record<string, string>;
@@ -21,7 +23,7 @@ function load(dir: string): SettingsMap {
   const path = join(dir, STATE_FILE);
   if (!existsSync(path)) return {};
   try {
-    return JSON.parse(readFileSync(path, 'utf-8')) as SettingsMap;
+    return trusted<SettingsMap>(JSON.parse(readFileSync(path, 'utf-8')));
   } catch {
     return {};
   }

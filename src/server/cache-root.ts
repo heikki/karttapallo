@@ -12,7 +12,13 @@ const OWNER_NAME = 'owner.json';
 function readOwner(cacheRoot: string): string | null {
   try {
     const raw = readFileSync(join(cacheRoot, OWNER_NAME), 'utf-8');
-    return (JSON.parse(raw) as { path?: string }).path ?? null;
+    const owner: unknown = JSON.parse(raw);
+    return typeof owner === 'object' &&
+      owner !== null &&
+      'path' in owner &&
+      typeof owner.path === 'string'
+      ? owner.path
+      : null;
   } catch {
     // Missing, unreadable and malformed all mean the same thing: unowned.
     return null;

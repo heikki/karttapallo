@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
+import { fakeFetch } from '@/common/fake-fetch';
 
 import {
   flushUrl,
@@ -22,9 +24,7 @@ async function flushMicrotasks() {
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
-  globalThis.fetch = mock(() =>
-    Promise.resolve(new Response(null, { status: 204 }))
-  ) as unknown as typeof fetch;
+  fakeFetch(() => new Response(null, { status: 204 }));
   setUrl('');
   localStorage.clear();
 });

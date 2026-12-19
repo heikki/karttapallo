@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+import { trusted } from './trusted';
+
 const {
   BrowserView,
   BrowserWindow,
@@ -302,7 +304,7 @@ function loadWindowState(): Frame | null {
   try {
     const raw = getSetting(supportDir, 'window');
     if (raw === null) return null;
-    return JSON.parse(raw) as Frame;
+    return trusted<Frame>(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -401,48 +403,50 @@ function openInSystem(url: string) {
   }
 }
 
-interface ElectrobunEvent {
-  data?: { detail?: string | { url?: string }; action?: string };
+/** The value at `key` of an object, or undefined for anything else. */
+function fieldOf(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null && key in value
+    ? (Reflect.get(value, key) as unknown)
+    : undefined;
 }
 
-function extractUrl(event: ElectrobunEvent) {
-  const detail = event.data?.detail;
+// Electrobun delivers the payload of its events under `event.data`.
+function extractUrl(event: unknown) {
+  const detail = fieldOf(fieldOf(event, 'data'), 'detail');
   if (typeof detail === 'string') {
     if (detail.startsWith('{')) {
       try {
-        const parsed = JSON.parse(detail) as {
-          url?: string;
-          allowed?: boolean;
-        };
+        const parsed: unknown = JSON.parse(detail);
         // allowed=true means electrobun will navigate the webview internally;
         // we have nothing to open in the system browser.
-        if (parsed.allowed === true) return '';
-        return parsed.url ?? '';
+        if (fieldOf(parsed, 'allowed') === true) return '';
+        const url = fieldOf(parsed, 'url');
+        return typeof url === 'string' ? url : '';
       } catch {
         /* fall through to raw string */
       }
     }
     return detail;
   }
-  if (detail !== undefined && typeof detail.url === 'string') return detail.url;
-  return '';
+  const url = fieldOf(detail, 'url');
+  return typeof url === 'string' ? url : '';
 }
 
 win.webview.on('will-navigate', (event: unknown) => {
-  const url = extractUrl(event as ElectrobunEvent);
+  const url = extractUrl(event);
   if (url !== '' && !url.startsWith(baseUrl)) {
     openInSystem(url);
   }
 });
 // @ts-expect-error -- new-window-open not in BrowserView.on() types
 win.webview.on('new-window-open', (event: unknown) => {
-  openInSystem(extractUrl(event as ElectrobunEvent));
+  openInSystem(extractUrl(event));
 });
 
 // Handle menu actions. Electrobun delivers the action under `event.data`,
 // not the standard CustomEvent `event.detail` shape — easy to get wrong.
 ApplicationMenu.on('application-menu-clicked', (event: unknown) => {
-  const action = (event as ElectrobunEvent).data?.action ?? '';
+  const action = fieldOf(fieldOf(event, 'data'), 'action');
   if (action === 'quit') process.exit(0);
   // The panel's state lives in the page, so the menu only asks — the listener
   // is in <help-panel>.

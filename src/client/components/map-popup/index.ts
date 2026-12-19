@@ -188,7 +188,7 @@ export class MapPopup extends MapFeatureElement {
   private openPopup(photo: Photo) {
     const { lon, lat } = edits.getEffectiveCoords(photo);
 
-    const el = document.createElement('photo-popup') as PhotoPopup;
+    const el = document.createElement('photo-popup');
     el.photo = photo;
 
     const popup = new Popup({

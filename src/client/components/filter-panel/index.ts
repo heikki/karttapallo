@@ -32,16 +32,17 @@ const panelStyles = css`
 `;
 
 function onYearChange(e: Event) {
-  data.setYear((e.target as HTMLSelectElement).value);
+  if (e.target instanceof HTMLSelectElement) data.setYear(e.target.value);
 }
 
 function onAlbumChange(e: Event) {
-  data.setAlbum((e.target as HTMLSelectElement).value);
+  if (!(e.target instanceof HTMLSelectElement)) return;
+  data.setAlbum(e.target.value);
   selection.enterAlbum();
 }
 
 function onCameraChange(e: Event) {
-  data.setCamera((e.target as HTMLSelectElement).value);
+  if (e.target instanceof HTMLSelectElement) data.setCamera(e.target.value);
 }
 
 /**

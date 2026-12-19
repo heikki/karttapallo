@@ -24,7 +24,10 @@ test('Find a specific photo on the map', async ({ page }) => {
   const popupImg = popup.locator('.popup-image-wrap img');
   await expect(popupImg).toBeVisible();
   await expect
-    .poll(() => popupImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .poll(
+      async () =>
+        await popupImg.evaluate((el: HTMLImageElement) => el.naturalWidth)
+    )
     .toBeGreaterThan(0);
 
   // ArrowRight steps to the next photo by date sort (e2e-3).
@@ -39,7 +42,10 @@ test('Find a specific photo on the map', async ({ page }) => {
   const lightboxImg = lightbox.locator('img');
   await expect(lightboxImg).toBeVisible();
   await expect
-    .poll(() => lightboxImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .poll(
+      async () =>
+        await lightboxImg.evaluate((el: HTMLImageElement) => el.naturalWidth)
+    )
     .toBeGreaterThan(0);
 
   // The lightbox has no cursor of its own: an arrow key steps the selection,

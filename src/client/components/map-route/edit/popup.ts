@@ -2,7 +2,7 @@ import type { Map as MapGL } from 'maplibre-gl';
 
 import { HAS_ROUTING } from '@/common/features';
 
-import type { RouteSegment } from '../data';
+import { type RouteSegment, SEG_METHODS } from '../data';
 
 interface SegmentPopupOpts {
   map: MapGL;
@@ -45,7 +45,8 @@ export function createSegmentPopup(opts: SegmentPopupOpts): HTMLElement {
     });
     btn.addEventListener('click', (ev: MouseEvent) => {
       ev.stopPropagation();
-      opts.onSelect(btn.dataset.method as RouteSegment['method']);
+      const method = SEG_METHODS.find((m) => m === btn.dataset.method);
+      if (method !== undefined) opts.onSelect(method);
     });
   }
 

@@ -33,6 +33,7 @@ import {
   resolveLibrary
 } from './photos-library';
 import { getSetting, setSetting } from './state';
+import { trusted } from './trusted';
 
 /**
  * The slots the E2E entry substitutes so a run touches no Apple Photos library.
@@ -114,7 +115,7 @@ export function openLibrarySession(
     try {
       const raw = getSetting(bundleDir, 'view');
       if (raw === null) return {};
-      return JSON.parse(raw) as Record<string, string>;
+      return trusted<Record<string, string>>(JSON.parse(raw));
     } catch {
       return {};
     }

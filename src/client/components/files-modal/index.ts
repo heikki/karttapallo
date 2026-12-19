@@ -217,7 +217,8 @@ export class FilesModal extends LitElement {
   }
 
   private readonly _onFileChange = async (e: Event) => {
-    const input = e.target as HTMLInputElement;
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement)) return;
     const files = input.files;
     if (files === null || files.length === 0) return;
 

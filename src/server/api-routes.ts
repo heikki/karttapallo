@@ -7,6 +7,7 @@ import type {
 } from './item-store';
 import type { OrsClient } from './ors-client';
 import type { PhotosLibrary } from './photos-library';
+import { trusted } from './trusted';
 import { serveVideo } from './video-stream';
 
 function serverError(context: string, err: unknown): Response {
@@ -99,7 +100,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
   }
 
   async function saveEdits(req: Request): Promise<Response> {
-    const body = (await req.json()) as SetLocationsBody;
+    const body = trusted<SetLocationsBody>(await req.json());
     const locationEdits = Array.isArray(body.edits) ? body.edits : [];
     const timeEdits = Array.isArray(body.timeEdits) ? body.timeEdits : [];
 
@@ -165,10 +166,10 @@ export function createApiHandler(options: ApiHandlerOptions) {
       pattern: /^\/api\/route$/,
       handle: async (req) =>
         await orsClient.route(
-          (await req.json()) as {
+          trusted<{
             coordinates: Array<[number, number]>;
             profile: string;
-          }
+          }>(await req.json())
         )
     },
     {
@@ -225,7 +226,7 @@ export function createApiHandler(options: ApiHandlerOptions) {
       pattern:
         /^\/api\/albums\/(?<album>[^/]+)\/files\/(?<filename>[^/]+)\/visibility$/,
       handle: async (req, { album, filename }) => {
-        const { visible } = (await req.json()) as { visible: boolean };
+        const { visible } = trusted<{ visible: boolean }>(await req.json());
         albumStore.setFileVisibility(album!, filename!, visible);
         return ok();
       }
@@ -269,14 +270,14 @@ export function createApiHandler(options: ApiHandlerOptions) {
       method: 'GET',
       pattern: /^\/(?<size>full|thumb)\/(?<id>[A-F0-9-]+)\.jpg$/i,
       handle: (_req, { size, id }) =>
-        serveImage(id!, size!.toLowerCase() as 'full' | 'thumb')
+        serveImage(id!, size!.toLowerCase() === 'full' ? 'full' : 'thumb')
     },
     // Direct video streaming from the Photos library (range-aware)
     {
       method: 'GET',
       pattern: /^\/video\/(?<id>[A-F0-9-]+)$/i,
-      handle: (req, { id }) =>
-        serveVideo(photosLibrary.resolveVideoPath(id!), req)
+      handle: async (req, { id }) =>
+        await serveVideo(photosLibrary.resolveVideoPath(id!), req)
     }
   ];
 

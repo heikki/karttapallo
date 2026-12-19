@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createOrsClient, type FetchImpl } from './ors-client';
+import { trusted } from './trusted';
 
 const ORIGINAL_ENV = {
   PUBLIC_ORS_API_KEY: process.env.PUBLIC_ORS_API_KEY,
@@ -42,9 +43,9 @@ function makeFetchStub(response: Response): {
   calls: FetchCall[];
 } {
   const calls: FetchCall[] = [];
-  const fetchImpl: FetchImpl = (input, init) => {
+  const fetchImpl: FetchImpl = async (input, init) => {
     calls.push({ url: input, init });
-    return Promise.resolve(response);
+    return await Promise.resolve(response);
   };
   return { fetchImpl, calls };
 }
@@ -164,7 +165,7 @@ describe('input validation', () => {
     const { fetchImpl } = makeFetchStub(new Response());
     const client = createOrsClient(dataDir, { fetchImpl });
     const resp = await client.route({
-      coordinates: undefined as unknown as Array<[number, number]>,
+      coordinates: trusted<Array<[number, number]>>(undefined),
       profile: 'driving'
     });
     expect(resp.status).toBe(400);
@@ -265,7 +266,9 @@ describe('upstream responses', () => {
     );
     const client = createOrsClient(dataDir, { fetchImpl });
     await client.route({ coordinates: coords, profile: 'driving' });
-    expect(JSON.parse(calls[0]?.init.body as string)).toEqual({
+    const body = calls[0]?.init.body;
+    if (typeof body !== 'string') throw new Error('The body is not a string');
+    expect(JSON.parse(body)).toEqual({
       coordinates: coords
     });
   });

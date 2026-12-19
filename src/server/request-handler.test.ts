@@ -13,8 +13,8 @@ let fetch: (req: Request) => Promise<Response> = createRequestHandler({
 });
 
 /** Request `path` verbatim — no client-side normalisation in the way. */
-function get(path: string) {
-  return fetch(new Request(`http://127.0.0.1${path}`));
+async function get(path: string) {
+  return await fetch(new Request(`http://127.0.0.1${path}`));
 }
 
 beforeEach(() => {

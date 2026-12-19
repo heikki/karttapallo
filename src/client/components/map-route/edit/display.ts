@@ -167,7 +167,7 @@ export function updateEditSources(map: MapGL, r: RouteData) {
   updateLineSrc(map, r);
 }
 
-export function setHoverSource(map: MapGL, geojson: object) {
+export function setHoverSource(map: MapGL, geojson: GeoJSON.GeoJSON) {
   const src = map.getSource<GeoJSONSource>('route-edit-hover');
-  void src?.setData(geojson as GeoJSON.GeoJSON);
+  void src?.setData(geojson);
 }

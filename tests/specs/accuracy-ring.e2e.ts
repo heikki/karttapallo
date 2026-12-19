@@ -7,11 +7,15 @@ import { sourceFeatureCount } from './_helpers';
 // are gps='exif'; e2e-1 measures 5 m and e2e-3 measures 300 m.
 
 interface MapLike {
-  getSource: (id: string) => {
-    serialize: () => {
-      data?: { features?: Array<{ geometry: { coordinates: number[][] } }> };
-    };
-  };
+  getSource: (id: string) =>
+    | {
+        serialize: () => {
+          data?: {
+            features?: Array<{ geometry: { coordinates: number[][] } }>;
+          };
+        };
+      }
+    | undefined;
 }
 
 function toRad(deg: number) {
@@ -21,9 +25,8 @@ function toRad(deg: number) {
 /** Metres from the ring's centre to its first point, by haversine. */
 async function ringRadius(page: Page, centre: { lat: number; lon: number }) {
   const first = await page.evaluate(() => {
-    const view = document.querySelector('map-view') as
-      (HTMLElement & { _map?: MapLike }) | null;
-    const data = view?._map?.getSource('accuracy-ring').serialize().data;
+    const map: MapLike | undefined = document.querySelector('map-view')?.map;
+    const data = map?.getSource('accuracy-ring')?.serialize().data;
     return data?.features?.[0]?.geometry.coordinates[0] ?? null;
   });
   if (first === null) return null;

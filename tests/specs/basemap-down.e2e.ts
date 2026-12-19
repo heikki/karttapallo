@@ -28,7 +28,9 @@ test('The app works while the basemap is unreachable', async ({ page }) => {
     '3 photos'
   );
   await expect(page.locator('photo-popup')).toBeVisible();
-  await expect.poll(() => sourceFeatureCount(page, 'classic-source')).toBe(3);
+  await expect
+    .poll(async () => await sourceFeatureCount(page, 'classic-source'))
+    .toBe(3);
 
   // And it still takes input — arrow keys walk the library.
   await page.keyboard.press('ArrowRight');

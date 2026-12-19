@@ -6,6 +6,7 @@ import * as edits from '@/common/edits';
 import * as interactionMode from '@/common/interaction-mode';
 import selection from '@/common/selection';
 import { effect } from '@/common/signals';
+import { numberProp } from '@/common/utils';
 import { MapFeatureElement } from '@/components/map-view/api';
 
 import { ClassicLayer } from './classic';
@@ -70,7 +71,7 @@ export class MapMarkers extends MapFeatureElement {
       e.originalEvent.stopPropagation();
       if (e.features === undefined || e.features.length === 0) return;
       const feature = e.features[0]!;
-      const clickedIndex = feature.properties.index as number | undefined;
+      const clickedIndex = numberProp(feature.properties, 'index');
       if (clickedIndex === undefined) return;
       const photo = data.filteredPhotos.get()[clickedIndex];
       if (photo === undefined) return;

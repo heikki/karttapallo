@@ -65,7 +65,8 @@ export class PanelDrag implements ReactiveController {
     if (e.button !== 0) return;
     // Let the close button have its click.
     if (
-      (e.target as HTMLElement | null)?.classList.contains('close') === true
+      e.target instanceof HTMLElement &&
+      e.target.classList.contains('close')
     ) {
       return;
     }

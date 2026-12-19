@@ -11,6 +11,7 @@ import {
 } from './item-store';
 import type { PhotosWriter } from './photos-edit';
 import type { LibraryResolution, PhotoRecord } from './photos-library';
+import { trusted } from './trusted';
 
 let cacheRoot = '';
 let snapshotPath = '';
@@ -65,9 +66,9 @@ function seedSnapshot(items: ItemEntry[]) {
 }
 
 function readSnapshot(): ItemEntry[] {
-  return JSON.parse(
-    readFileSync(join(cacheRoot, 'items.json'), 'utf-8')
-  ) as ItemEntry[];
+  return trusted<ItemEntry[]>(
+    JSON.parse(readFileSync(join(cacheRoot, 'items.json'), 'utf-8'))
+  );
 }
 
 beforeEach(() => {

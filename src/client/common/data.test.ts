@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
+import { fakeFetch } from '@/common/fake-fetch';
 
 import {
   albumOptions,
@@ -451,9 +453,7 @@ describe('URL', () => {
 
   beforeEach(() => {
     // A URL flush also saves the view to the server.
-    globalThis.fetch = mock(() =>
-      Promise.resolve(new Response(null, { status: 204 }))
-    ) as unknown as typeof fetch;
+    fakeFetch(() => new Response(null, { status: 204 }));
   });
 
   afterEach(() => {

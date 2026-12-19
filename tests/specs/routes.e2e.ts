@@ -89,17 +89,17 @@ test('Toggle photo route on the map', async ({ page }) => {
   await routeBtn.click();
   await expect(routeBtn).toHaveClass(/active/);
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
   await expect
-    .poll(() => layerVisibility(page, 'photo-route-line'))
+    .poll(async () => await layerVisibility(page, 'photo-route-line'))
     .toBe('visible');
 
   // Click Route again → layer hides; the user no longer sees the polyline.
   await routeBtn.click();
   await expect(routeBtn).not.toHaveClass(/active/);
   await expect
-    .poll(() => layerVisibility(page, 'photo-route-line'))
+    .poll(async () => await layerVisibility(page, 'photo-route-line'))
     .toBe('none');
 });
 
@@ -112,7 +112,7 @@ test('Edit mode adds a waypoint via clicking a segment', async ({ page }) => {
   await hidePhotoCard(page);
   await clickViewBtn(page, 'Route');
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
 
   // Enter edit mode → the edit-points source is populated.
@@ -121,7 +121,7 @@ test('Edit mode adds a waypoint via clicking a segment', async ({ page }) => {
     page.locator('filter-panel').getByRole('button', { name: 'Edit' })
   ).toHaveClass(/active/);
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBeGreaterThanOrEqual(2);
   const before = await sourceFeatureCount(page, 'route-edit-points');
 
@@ -129,7 +129,7 @@ test('Edit mode adds a waypoint via clicking a segment', async ({ page }) => {
   // edit-points source grows by exactly one feature.
   await clickRouteSegment(page);
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBe(before + 1);
 });
 
@@ -142,18 +142,18 @@ test('Route edits persist across a page reload', async ({ page }) => {
   await hidePhotoCard(page);
   await clickViewBtn(page, 'Route');
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
   await clickViewBtn(page, 'Edit');
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBeGreaterThanOrEqual(2);
   const before = await sourceFeatureCount(page, 'route-edit-points');
 
   // Add a waypoint.
   await clickRouteSegment(page);
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBe(before + 1);
 
   // Exit edit mode → the pending autosave is flushed. Wait for the PUT so
@@ -175,13 +175,13 @@ test('Route edits persist across a page reload', async ({ page }) => {
     '2 photos'
   );
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
   await clickViewBtn(page, 'Edit');
 
   // The waypoint added before the reload is still present.
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBe(before + 1);
 });
 
@@ -194,18 +194,18 @@ test('Route edits persist across album switch and back', async ({ page }) => {
   await hidePhotoCard(page);
   await clickViewBtn(page, 'Route');
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
   await clickViewBtn(page, 'Edit');
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBeGreaterThanOrEqual(2);
   const before = await sourceFeatureCount(page, 'route-edit-points');
 
   // Add a waypoint and exit edit mode (flushes the pending autosave).
   await clickRouteSegment(page);
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBe(before + 1);
 
   const saved = page.waitForResponse(
@@ -222,11 +222,11 @@ test('Route edits persist across album switch and back', async ({ page }) => {
   await selectAlbum(page, 'Helsinki');
   await selectAlbum(page, 'Tampere');
   await expect
-    .poll(() => sourceFeatureCount(page, 'photo-route'))
+    .poll(async () => await sourceFeatureCount(page, 'photo-route'))
     .toBeGreaterThan(0);
   await clickViewBtn(page, 'Edit');
 
   await expect
-    .poll(() => sourceFeatureCount(page, 'route-edit-points'))
+    .poll(async () => await sourceFeatureCount(page, 'route-edit-points'))
     .toBe(before + 1);
 });

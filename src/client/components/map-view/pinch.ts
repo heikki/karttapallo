@@ -2,14 +2,6 @@ import type { Map as MapGL } from 'maplibre-gl';
 
 import { centerPxForZoom, type Point } from './zoom-math';
 
-// Safari-family engines report a trackpad pinch as gesture* events whose
-// `scale` is cumulative since gesturestart, and not as wheel events.
-interface GestureEvent extends UIEvent {
-  scale: number;
-  clientX: number;
-  clientY: number;
-}
-
 // Engines that report pinch as ctrl+wheel send small deltaY values.
 const CTRL_WHEEL_ZOOM_RATE = 1 / 100;
 
@@ -88,16 +80,16 @@ export default function installPinchZoom(map: MapGL) {
     cursor = toCanvas(e.clientX, e.clientY);
   });
 
-  function onGestureStart(e: Event) {
+  function onGestureStart(e: GestureEvent) {
     e.preventDefault();
     map.stop();
     lastScale = 1;
     samples = [];
   }
 
-  function onGestureChange(e: Event) {
+  function onGestureChange(e: GestureEvent) {
     e.preventDefault();
-    const { scale, clientX, clientY } = e as GestureEvent;
+    const { scale, clientX, clientY } = e;
     const anchor = Number.isFinite(clientX)
       ? toCanvas(clientX, clientY)
       : cursor;

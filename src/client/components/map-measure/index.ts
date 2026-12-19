@@ -10,6 +10,7 @@ import type {
 } from 'maplibre-gl';
 
 import * as interactionMode from '@/common/interaction-mode';
+import { numberProp } from '@/common/utils';
 import {
   MapFeatureElement,
   setLayersVisibility
@@ -89,7 +90,7 @@ export class MapMeasure extends SignalWatcher(MapFeatureElement) {
       layers: ['measure-points-layer']
     });
     if (features.length > 0) {
-      const idx = features[0]!.properties.index as number;
+      const idx = numberProp(features[0]!.properties, 'index');
       this.coords = this.coords.filter((_, i) => i !== idx);
       return;
     }

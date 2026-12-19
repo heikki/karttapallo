@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import type { ItemEntry } from './item-store';
 import { type LibrarySession, openLibrarySession } from './library-session';
 import type { AlbumRoster, PhotosLibrary } from './photos-library';
+import { trusted } from './trusted';
 
 const LIVE = '11111111-1111-4111-8111-111111111111';
 const ORPHAN = '22222222-2222-4222-8222-222222222222';
@@ -115,10 +116,10 @@ describe('cache root', () => {
     expect(existsSync(join(cacheRoot, 'cache', 'full', 'stale.jpg'))).toBe(
       false
     );
-    const owner = JSON.parse(
+    const owner: unknown = JSON.parse(
       readFileSync(join(cacheRoot, 'owner.json'), 'utf-8')
-    ) as { path: string };
-    expect(owner.path).toBe(libraryPath);
+    );
+    expect(owner).toMatchObject({ path: libraryPath });
   });
 
   test('claims before the image cache builds, so its directories survive', async () => {
@@ -218,7 +219,7 @@ describe('first run', () => {
       new Request('http://localhost/api/first-run', { method: 'POST' }),
       '/api/first-run'
     );
-    return (await res?.json()) as { firstRun: boolean };
+    return trusted<{ firstRun: boolean }>(await res?.json());
   }
 
   test('is true once, then false — also for the next session', async () => {

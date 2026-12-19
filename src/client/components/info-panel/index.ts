@@ -6,6 +6,7 @@ import * as data from '@/common/data';
 import { PanelDrag } from '@/common/panel-drag';
 import { infoPanelOpen } from '@/common/panels';
 import selection from '@/common/selection';
+import { trusted } from '@/common/trusted';
 
 import { styles } from './styles';
 
@@ -195,8 +196,14 @@ function isEmptyValue(val: unknown) {
   );
 }
 
+/** The album names of the `albums` field. */
+function albumsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
 function onCopyUuid(uuid: string, e: Event) {
-  const btn = e.currentTarget as HTMLButtonElement;
+  const btn = e.currentTarget;
+  if (!(btn instanceof HTMLButtonElement)) return;
   void navigator.clipboard.writeText(uuid).then(() => {
     btn.classList.add('copied');
     setTimeout(() => {
@@ -241,9 +248,9 @@ export class InfoPanel extends SignalWatcher(LitElement) {
     infoPanelOpen.set(true);
 
     void fetch(`/api/metadata/${uuid}`)
-      .then((r) => {
+      .then(async (r) => {
         if (!r.ok) throw new Error(`${r.status}`);
-        return r.json() as Promise<Record<string, unknown>>;
+        return trusted<Record<string, unknown>>(await r.json());
       })
       .then((record) => {
         if (seq !== this._loadSeq) return;
@@ -538,7 +545,7 @@ export class InfoPanel extends SignalWatcher(LitElement) {
       return html`<tr>
         <td>${label}</td>
         <td class=${wrap}>
-          ${(val as string[]).map(
+          ${albumsOf(val).map(
             (album, i) =>
               html`${i === 0 ? nothing : ', '}<button
                   class="album-btn"

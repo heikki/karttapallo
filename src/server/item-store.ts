@@ -40,6 +40,7 @@ import {
   tzNameFromCoords,
   tzOffsetFromTzName
 } from './timezone';
+import { trusted } from './trusted';
 
 export interface ItemEntry {
   uuid: string;
@@ -246,7 +247,7 @@ function loadSnapshot(snapshotPath: string): {
   if (!existsSync(snapshotPath)) return null;
   try {
     const json = readFileSync(snapshotPath, 'utf-8');
-    return { items: JSON.parse(json) as ItemEntry[], json };
+    return { items: trusted<ItemEntry[]>(JSON.parse(json)), json };
   } catch {
     return null;
   }

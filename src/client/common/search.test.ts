@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { fold, matchesPrefix, matchesTerm, suggest } from './search';
+import { trusted } from './trusted';
 import type { Photo } from './types';
 
 function photo(overrides: Partial<Photo> = {}): Photo {
@@ -83,7 +84,7 @@ describe('matchesTerm', () => {
     const stale: Partial<Photo> = photo();
     delete stale.place;
     delete stale.description;
-    expect(matchesTerm(stale as Photo, 'Kuhmo')).toBe(false);
+    expect(matchesTerm(trusted<Photo>(stale), 'Kuhmo')).toBe(false);
   });
 });
 

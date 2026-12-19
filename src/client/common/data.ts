@@ -2,6 +2,7 @@ import { computed, signal } from '@lit-labs/signals';
 
 import { matchesTerm } from './search';
 import { effect } from './signals';
+import { trusted } from './trusted';
 import type { Photo } from './types';
 import { updateUrl } from './url-state';
 import { getYear } from './utils';
@@ -377,7 +378,7 @@ export async function loadPhotos() {
   try {
     const response = await fetch(`/api/items?t=${Date.now()}`);
     // The server sends them oldest first.
-    photos.set((await response.json()) as Photo[]);
+    photos.set(trusted<Photo[]>(await response.json()));
   } catch (error) {
     console.error('Error loading items:', error);
     throw error;

@@ -58,6 +58,12 @@ export type SearchField = keyof SearchTerms;
  * ambiguous about why it matched (ADR-0014). Albums (7010), filenames (8050),
  * persons (3000) and recognized text (4120) reach few assets or match noise.
  */
+const SEARCH_FIELDS: readonly SearchField[] = [
+  'place',
+  'description',
+  'labels'
+];
+
 const CATEGORIES: Record<SearchField, number[]> = {
   place: [
     2060, // point of interest — Siida, Ison-Palosen ja Maariansärkkien luonnonsuojelualue
@@ -88,10 +94,8 @@ const CANONICAL = 1;
 
 /** Category → field, and category → how specific it is within that field. */
 const FIELD_OF = new Map<number, { field: SearchField; rank: number }>(
-  Object.entries(CATEGORIES).flatMap(([field, cats]) =>
-    cats.map(
-      (cat, rank) => [cat, { field: field as SearchField, rank }] as const
-    )
+  SEARCH_FIELDS.flatMap((field) =>
+    CATEGORIES[field].map((cat, rank) => [cat, { field, rank }] as const)
   )
 );
 
@@ -211,7 +215,7 @@ export function readSearchTerms(libraryPath: string): Map<string, SearchTerms> {
  */
 function orderTerms(fields: Record<SearchField, Collected[]>): SearchTerms {
   const out = emptyTerms();
-  for (const field of Object.keys(fields) as SearchField[]) {
+  for (const field of SEARCH_FIELDS) {
     const sorted = [...fields[field]].sort((a, b) =>
       a.rank === b.rank ? a.term.localeCompare(b.term) : a.rank - b.rank
     );

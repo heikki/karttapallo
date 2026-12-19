@@ -23,6 +23,7 @@ import { mkdir, readdir, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { AlbumRoster } from './photos-library';
+import { trusted } from './trusted';
 
 const SIDECAR_NAME = '_files.json';
 const ROUTE_NAME = '_route.json';
@@ -146,10 +147,9 @@ export function createAlbumStore(
     const path = join(dir, SIDECAR_NAME);
     if (!existsSync(path)) return {};
     try {
-      return JSON.parse(readFileSync(path, 'utf-8')) as Record<
-        string,
-        FileVisibility
-      >;
+      return trusted<Record<string, FileVisibility>>(
+        JSON.parse(readFileSync(path, 'utf-8'))
+      );
     } catch {
       return {};
     }

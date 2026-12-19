@@ -197,10 +197,8 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
   }
 
   private _applyManualDate() {
-    const input = this.shadowRoot?.getElementById(
-      'date-input'
-    ) as HTMLInputElement | null;
-    if (input === null) return;
+    const input = this.shadowRoot?.getElementById('date-input');
+    if (!(input instanceof HTMLInputElement)) return;
     const value = input.value;
     const photo = this.photo;
     if (photo === null) return;
@@ -260,10 +258,7 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
       if (uuid !== null) actions.refreshInfo(uuid);
     }
     if (changed.has('_dateEditMode') && this._dateEditMode) {
-      const input = this.shadowRoot?.getElementById(
-        'date-input'
-      ) as HTMLInputElement | null;
-      input?.focus();
+      this.shadowRoot?.getElementById('date-input')?.focus();
     }
   }
 
@@ -449,5 +444,11 @@ export class PhotoPopup extends SignalWatcher(LitElement) {
         </div>
       </div>
     `;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'photo-popup': PhotoPopup;
   }
 }
