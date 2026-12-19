@@ -62,7 +62,6 @@ export class AppRoot extends LitElement {
     void openHelpOnFirstRun();
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Lit lifecycle
   override render() {
     return html`
       <map-view></map-view>

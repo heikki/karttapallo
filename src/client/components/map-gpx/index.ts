@@ -177,7 +177,6 @@ export class MapGpx extends MapFeatureElement {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- pure parser, doesn't need instance state
   private parseTracks(
     doc: Document,
     color: string,
@@ -195,7 +194,6 @@ export class MapGpx extends MapFeatureElement {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- pure parser, doesn't need instance state
   private parseWaypoints(
     doc: Document,
     color: string,

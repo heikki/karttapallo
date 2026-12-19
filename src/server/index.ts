@@ -128,7 +128,6 @@ async function resolveLibraryOrExit() {
     if (r.ok) return r.path;
 
     if (r.error === 'fda') {
-      // eslint-disable-next-line no-await-in-loop -- modal retry loop is inherently sequential
       const { response } = await Utils.showMessageBox({
         type: 'warning',
         title: 'Full Disk Access Required',
@@ -149,7 +148,6 @@ async function resolveLibraryOrExit() {
     } else {
       const where =
         r.volume === null ? 'at its saved path' : `on the volume "${r.volume}"`;
-      // eslint-disable-next-line no-await-in-loop -- modal retry loop is inherently sequential
       const { response } = await Utils.showMessageBox({
         type: 'warning',
         title: 'Photos Library Unavailable',

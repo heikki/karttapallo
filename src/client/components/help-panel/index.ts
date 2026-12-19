@@ -55,7 +55,6 @@ export class HelpPanel extends SignalWatcher(LitElement) {
     window.removeEventListener(MENU_EVENT, toggleHelp);
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Lit lifecycle
   override render() {
     if (!helpPanelOpen.get()) return nothing;
     return html`

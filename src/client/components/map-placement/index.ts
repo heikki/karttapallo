@@ -73,7 +73,6 @@ export class MapPlacement extends SignalWatcher(MapFeatureElement) {
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Lit lifecycle
   override render() {
     if (interactionMode.current.get() !== 'placement') return nothing;
     const photo = selection.getPhoto();
