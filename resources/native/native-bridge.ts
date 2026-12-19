@@ -68,7 +68,7 @@ function open() {
   });
 }
 
-let opened: ReturnType<typeof open> | undefined;
+let opened: ReturnType<typeof open> | undefined = undefined;
 
 function lib() {
   opened ??= open();
