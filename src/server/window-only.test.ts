@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { enterUrl, newWindowKey, windowOnly } from './window-only';
+import {
+  enterUrl,
+  newWindowKey,
+  windowLoader,
+  windowOnly
+} from './window-only';
 
 const base = 'http://127.0.0.1:4000';
 const key = newWindowKey();
@@ -40,5 +45,17 @@ describe('windowOnly', () => {
     const stale = `karttapallo-window=${newWindowKey()}`;
     const req = new Request(`${base}/`, { headers: { cookie: stale } });
     expect((await fetch(req)).status).toBe(403);
+  });
+
+  // The launcher reloads the window when the rebuild changes the items. That
+  // reload can replace the first load before /enter sets the cookie.
+  test('lets a reload in before the window has a cookie', async () => {
+    const loaded: string[] = [];
+    const load = windowLoader(key, (url) => loaded.push(url));
+    load(`${base}?id=abc`);
+
+    const entered = await fetch(new Request(loaded[0]!));
+    expect(entered.status).toBe(303);
+    expect(entered.headers.get('location')).toBe('/?id=abc');
   });
 });

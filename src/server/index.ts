@@ -16,7 +16,8 @@ const { openLibrarySession } = await import('./library-session');
 const { resolveLibrary, libraryTitle } = await import('./photos-library');
 const { createRequestHandler } = await import('./request-handler');
 const { getSetting, setSetting } = await import('./state');
-const { enterUrl, newWindowKey, windowOnly } = await import('./window-only');
+const { enterUrl, newWindowKey, windowLoader, windowOnly } =
+  await import('./window-only');
 
 // --- Deep links ------------------------------------------------------------
 //
@@ -374,12 +375,17 @@ const win = new BrowserWindow<typeof rpc>({
 // frame the user left, because maximizing fires 'resize' and saves it.
 if (savedFrame === null) win.maximize();
 
+// Every later load goes through the window key — see windowLoader.
+const loadView = windowLoader(windowKey, (url) => {
+  win.webview.loadURL(url);
+});
+
 // From here on links are delivered straight to the window. Assigned in the
 // same synchronous run as the window's construction so an event can't slip
 // into the gap and be dropped by a handler that still thinks it has nowhere
 // to put it.
 deliverDeepLink = (uuid) => {
-  win.webview.loadURL(deepLinkViewUrl(baseUrl, uuid, session.savedView()));
+  loadView(deepLinkViewUrl(baseUrl, uuid, session.savedView()));
   win.focus();
 };
 
@@ -467,7 +473,7 @@ ApplicationMenu.on('application-menu-clicked', (event: unknown) => {
 // black until the next launch.
 session.rebuildComplete
   .then((changed) => {
-    if (changed) win.webview.loadURL(buildViewUrl());
+    if (changed) loadView(buildViewUrl());
     console.log(
       changed
         ? '[main] Rebuild complete — items changed, webview reloaded'

@@ -21,6 +21,15 @@ export function enterUrl(view: string, key: string) {
   return url.toString();
 }
 
+// Every later load of the window goes through this, not a bare loadURL. A
+// load can replace the first one before /enter answers, so the window may have
+// no cookie yet. A bare view URL then gets a 403 and an empty, dark window.
+export function windowLoader(key: string, load: (url: string) => void) {
+  return (view: string) => {
+    load(enterUrl(view, key));
+  };
+}
+
 function matches(given: string | null, key: string) {
   if (given === null) return false;
   const a = Buffer.from(given);
